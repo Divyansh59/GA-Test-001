@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PlaylogClient, type PlaylogClientSnapshot } from './api/client';
-import { EmptyState } from './components/EmptyState';
 import { RendererModuleRegistry } from './modules/registry';
 import type { NavRouteId } from './modules/types';
+import { GameDetailView } from './views/GameDetailView';
+import { LibraryView } from './views/LibraryView';
 import { OverviewView } from './views/OverviewView';
+import { SettingsView } from './views/SettingsView';
 
 export function App() {
   const registry = useMemo(() => new RendererModuleRegistry(), []);
@@ -11,7 +13,8 @@ export function App() {
   const navItems = useMemo(() => registry.getNavItems(), [registry]);
 
   const [activeRoute, setActiveRoute] = useState<NavRouteId>('overview');
-  const [, setSelectedGameId] = useState<string | null>(null);
+  const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
+  const [focusSearchTrigger, setFocusSearchTrigger] = useState(0);
   const [snapshot, setSnapshot] = useState<PlaylogClientSnapshot>(() => client.getSnapshot());
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
@@ -32,6 +35,7 @@ export function App() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setActiveRoute('library');
+        setFocusSearchTrigger((n) => n + 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -107,22 +111,70 @@ export function App() {
               void client.toggleDemoIdle();
             }}
           />
-        ) : (
-          <section className="surface route-placeholder" data-testid={`${activeRoute}-placeholder`}>
-            <h1 className="view-title">
-              {navItems.find((item) => item.id === activeRoute)?.label ?? 'Playlog'}
-            </h1>
-            <EmptyState
-              title="Coming in PR #6b"
-              description="Library, Game Detail & Sessions, Settings, and ConfirmDangerDialog plug in here next."
-              actionLabel="Back to Overview"
-              actionTestId="back-to-overview-btn"
-              onAction={() => {
-                setActiveRoute('overview');
-              }}
-            />
-          </section>
-        )}
+        ) : null}
+
+        {activeRoute === 'library' ? (
+          <LibraryView
+            snapshot={snapshot}
+            nowMs={nowMs}
+            focusSearchTrigger={focusSearchTrigger}
+            onSelectGame={(gameId) => {
+              setSelectedGameId(gameId);
+              setActiveRoute('sessions');
+            }}
+            onRescan={() => client.rescanLibrary()}
+            onAddCustomGame={(title, exePath) => {
+              client.addCustomGame(title, exePath);
+            }}
+          />
+        ) : null}
+
+        {activeRoute === 'sessions' ? (
+          <GameDetailView
+            snapshot={snapshot}
+            nowMs={nowMs}
+            selectedGameId={selectedGameId}
+            onSelectGame={(gameId) => {
+              setSelectedGameId(gameId);
+            }}
+            onBackToLibrary={() => {
+              setActiveRoute('library');
+            }}
+            onUpdateGame={(gameId, patch) => {
+              client.updateGame(gameId, patch);
+            }}
+            onDeleteSession={(sessionId) => {
+              client.deleteSession(sessionId);
+            }}
+            onRemoveGame={(gameId) => {
+              client.removeGame(gameId);
+              setSelectedGameId(null);
+            }}
+          />
+        ) : null}
+
+        {activeRoute === 'settings' ? (
+          <SettingsView
+            snapshot={snapshot}
+            onUpdateSettings={(patch) => {
+              client.updateSettings(patch);
+            }}
+            onExportData={(format) => client.exportData(format)}
+            onClearAllData={() => {
+              client.clearAllData();
+              setSelectedGameId(null);
+            }}
+            onStartDemoGame={(gameId) => {
+              void client.startDemoSession(gameId);
+            }}
+            onToggleDemoIdle={() => {
+              void client.toggleDemoIdle();
+            }}
+            onStopDemoSession={() => {
+              client.stopDemoSession();
+            }}
+          />
+        ) : null}
       </main>
     </div>
   );

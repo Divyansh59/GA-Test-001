@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { computePlaytimeSummary, formatDateKey, getLocalUtcOffsetMinutes } from '../../core';
-import type { GameRecord, SessionRecord } from '../../shared/types';
 import type { PlaylogClientSnapshot } from '../api/client';
 import { BarChart, type BarChartDatum } from '../components/BarChart';
 import { Duration } from '../components/Duration';
 import { EmptyState } from '../components/EmptyState';
 import { formatRelativeTime, formatSourceLabel } from '../utils/format';
+import { aggregateByGame, mergeSessions } from '../utils/sessions';
 
 const MS_DAY = 86_400_000;
 
@@ -18,17 +18,6 @@ interface OverviewViewProps {
   onQuickStartDemo: (gameId: string) => void;
   onStopDemo: () => void;
   onToggleDemoIdle: () => void;
-}
-
-function mergeSessions(saved: readonly SessionRecord[], active: SessionRecord | null): SessionRecord[] {
-  if (!active) {
-    return [...saved];
-  }
-  const hasActive = saved.some((s) => s.id === active.id);
-  if (!hasActive) {
-    return [active, ...saved];
-  }
-  return saved.map((s) => (s.id === active.id ? active : s));
 }
 
 function getWeekdayLabel(timestampMs: number): string {
@@ -79,21 +68,15 @@ export function OverviewView({
   }, [allSessions, nowMs, offset]);
 
   const recentGames = useMemo(() => {
-    const totalsByGame = new Map<string, { activeMs: number; lastPlayedMs: number | null }>();
-    for (const session of allSessions) {
-      const prev = totalsByGame.get(session.gameId) ?? { activeMs: 0, lastPlayedMs: null };
-      const candidateEnd = session.endedAtMs ?? session.lastCheckpointAtMs;
-      totalsByGame.set(session.gameId, {
-        activeMs: prev.activeMs + session.activeMs,
-        lastPlayedMs:
-          prev.lastPlayedMs === null ? candidateEnd : Math.max(prev.lastPlayedMs, candidateEnd),
-      });
-    }
-    const items: Array<{ game: GameRecord; activeMs: number; lastPlayedMs: number | null }> =
-      database.games.map((game) => {
-        const stats = totalsByGame.get(game.id) ?? { activeMs: 0, lastPlayedMs: null };
-        return { game, activeMs: stats.activeMs, lastPlayedMs: stats.lastPlayedMs };
-      });
+    const statsMap = aggregateByGame(allSessions);
+    const items = database.games.map((game) => {
+      const stats = statsMap.get(game.id);
+      return {
+        game,
+        activeMs: stats?.activeMs ?? 0,
+        lastPlayedMs: stats?.lastPlayedMs ?? null,
+      };
+    });
     items.sort((a, b) => (b.lastPlayedMs ?? 0) - (a.lastPlayedMs ?? 0));
     return items.slice(0, 5);
   }, [database.games, allSessions]);

@@ -42,7 +42,7 @@ test('E2E-02/03/04: Demo session starts, pauses on idle, resumes, and navigates 
   await expect(page.getByTestId('tracker-state-label')).toHaveText('Tracking active play');
 
   await page.getByTestId('nav-library').click();
-  await expect(page.getByTestId('library-placeholder')).toBeVisible();
-  await page.getByTestId('back-to-overview-btn').click();
+  await expect(page.getByTestId('library-view')).toBeVisible();
+  await page.getByTestId('nav-overview').click();
   await expect(page.getByTestId('overview-view')).toBeVisible();
 });
