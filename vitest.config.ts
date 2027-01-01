@@ -9,6 +9,14 @@ export default defineConfig({
       reporter: ['text', 'json-summary'],
       include: ['src/shared/**/*.ts', 'src/core/**/*.ts', 'src/storage/**/*.ts', 'src/platform/windows/*-parser.ts'],
       exclude: ['src/**/*.d.ts', 'src/**/index.ts'],
+      thresholds: {
+        'src/core/**/*.ts': {
+          lines: 85,
+          functions: 85,
+          branches: 85,
+          statements: 85,
+        },
+      },
     },
   },
 });
