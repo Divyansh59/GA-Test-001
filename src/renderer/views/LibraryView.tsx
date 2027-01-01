@@ -1,16 +1,11 @@
+import { BookOpen, LayoutGrid, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import type { GameSource } from '../../shared/types';
 import type { PlaylogClientSnapshot } from '../api/client';
 import { Duration } from '../components/Duration';
-import { EmptyState } from '../components/EmptyState';
-import { formatRelativeTime, formatSourceLabel } from '../utils/format';
+import { GameCase } from '../components/GameCase';
+import { getGameSourceLabel, getGameToneIndex, getOfficialCoverUrl } from '../utils/artwork-display';
 import { aggregateByGame, mergeSessions } from '../utils/sessions';
-
-type SourceFilter = 'all' | GameSource;
-type SortOption = 'most-played' | 'recent' | 'title';
-type ViewMode = 'grid' | 'list';
-
-const SOURCE_FILTERS: readonly SourceFilter[] = ['all', 'steam', 'epic', 'gog', 'xbox', 'custom'];
 
 interface LibraryViewProps {
   snapshot: PlaylogClientSnapshot;
@@ -18,53 +13,53 @@ interface LibraryViewProps {
   focusSearchTrigger: number;
   onSelectGame: (gameId: string) => void;
   onRescan: () => Promise<number>;
+  onScanArtwork: () => Promise<void>;
   onAddCustomGame: (title: string, executablePath: string) => void;
 }
 
+const SOURCE_FILTERS: Array<{ id: 'all' | GameSource; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'steam', label: 'Steam' },
+  { id: 'gog', label: 'GOG' },
+  { id: 'epic', label: 'Epic' },
+  { id: 'xbox', label: 'Xbox' },
+  { id: 'custom', label: 'Standalone' },
+];
+
+type SortKey = 'recent' | 'most-played' | 'title';
+
+/**
+ * Library — switches fluidly between the upright Cover Wall and the physical Spine View.
+ * Preserves search, store filter, sort, library rescan, official artwork refresh, and custom game add.
+ */
 export function LibraryView({
   snapshot,
-  nowMs,
   focusSearchTrigger,
   onSelectGame,
   onRescan,
+  onScanArtwork,
   onAddCustomGame,
 }: LibraryViewProps) {
   const { database, tracker } = snapshot;
+  const searchRef = useRef<HTMLInputElement | null>(null);
+
   const [query, setQuery] = useState('');
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
-  const [sortBy, setSortBy] = useState<SortOption>('most-played');
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
-  const [scanMessage, setScanMessage] = useState<string | null>(null);
+  const [sourceFilter, setSourceFilter] = useState<'all' | GameSource>('all');
+  const [sortBy, setSortBy] = useState<SortKey>('recent');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
 
-  const [addOpen, setAddOpen] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [customTitle, setCustomTitle] = useState('');
   const [customExe, setCustomExe] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-
-  const searchRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (focusSearchTrigger > 0) {
       searchRef.current?.focus();
     }
   }, [focusSearchTrigger]);
-
-  useEffect(() => {
-    if (!addOpen) {
-      return;
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setAddOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [addOpen]);
 
   const allSessions = useMemo(
     () => mergeSessions(database.sessions, tracker.activeSession),
@@ -73,231 +68,259 @@ export function LibraryView({
   const statsMap = useMemo(() => aggregateByGame(allSessions), [allSessions]);
 
   const filteredGames = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
+    const q = query.trim().toLowerCase();
     const list = database.games
-      .filter((game) => (sourceFilter === 'all' ? true : game.source === sourceFilter))
-      .filter((game) =>
-        normalizedQuery.length === 0 ? true : game.title.toLowerCase().includes(normalizedQuery),
-      )
+      .filter((game) => {
+        if (sourceFilter !== 'all' && game.source !== sourceFilter) {
+          return false;
+        }
+        if (q.length > 0 && !game.title.toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      })
       .map((game) => {
-        const stats = statsMap.get(game.id) ?? {
-          activeMs: 0,
-          idleExcludedMs: 0,
-          sessionCount: 0,
-          longestSessionMs: 0,
-          lastPlayedMs: null,
+        const stats = statsMap.get(game.id);
+        return {
+          game,
+          activeMs: stats?.activeMs ?? 0,
+          lastPlayedMs: stats?.lastPlayedMs ?? 0,
         };
-        return { game, stats };
       });
 
     list.sort((a, b) => {
       if (sortBy === 'title') {
         return a.game.title.localeCompare(b.game.title);
       }
-      if (sortBy === 'recent') {
-        return (b.stats.lastPlayedMs ?? 0) - (a.stats.lastPlayedMs ?? 0);
+      if (sortBy === 'most-played') {
+        return b.activeMs - a.activeMs;
       }
-      return b.stats.activeMs - a.stats.activeMs;
+      return b.lastPlayedMs - a.lastPlayedMs;
     });
     return list;
   }, [database.games, query, sourceFilter, sortBy, statsMap]);
 
   const handleRescan = async () => {
     setIsScanning(true);
-    setScanMessage(null);
+    setStatusMessage('Scanning installed launchers…');
     try {
       const count = await onRescan();
-      setScanMessage(`Scan complete — ${count} game${count === 1 ? '' : 's'} checked.`);
+      await onScanArtwork();
+      setStatusMessage(`Scan complete — ${count} games checked.`);
+    } catch {
+      setStatusMessage('Scan could not finish. Check launcher permissions and retry.');
     } finally {
       setIsScanning(false);
     }
   };
 
-  const handleSubmitCustomGame = (event: SyntheticEvent<HTMLFormElement>) => {
+  const handleAddSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmedTitle = customTitle.trim();
-    const trimmedExe = customExe.trim();
-    if (trimmedTitle.length === 0 || trimmedExe.length === 0) {
+    const title = customTitle.trim();
+    const exe = customExe.trim();
+    if (!title || !exe) {
       setFormError('Enter both a game title and executable path.');
       return;
     }
-    onAddCustomGame(trimmedTitle, trimmedExe);
+    onAddCustomGame(title, exe);
     setCustomTitle('');
     setCustomExe('');
     setFormError(null);
-    setAddOpen(false);
+    setShowAddModal(false);
   };
 
   return (
-    <div className="view-stack" data-testid="library-view">
-      <header className="view-header">
+    <div className="page-container" data-testid="library-view">
+      <header className="editorial-header">
         <div>
-          <h1 className="view-title">Library</h1>
-          <p className="view-subtitle">
-            {database.games.length} installed or custom game{database.games.length === 1 ? '' : 's'}.
-          </p>
+          <span className="editorial-kicker">Your collection</span>
+          <h1 className="editorial-title">Library</h1>
         </div>
+
         <div className="header-actions">
           <button
             type="button"
-            id="rescan-library-btn"
+            className="collector-btn collector-btn-ghost"
             data-testid="rescan-library-btn"
-            className="btn btn-secondary"
             disabled={isScanning}
             onClick={() => {
               void handleRescan();
             }}
           >
-            {isScanning ? 'Scanning…' : 'Rescan'}
+            <RefreshCw size={14} className={isScanning ? 'spin-icon' : undefined} aria-hidden="true" />
+            <span>{isScanning ? 'Scanning…' : 'Rescan games'}</span>
           </button>
           <button
             type="button"
-            id="add-custom-game-btn"
+            className="collector-btn collector-btn-primary"
             data-testid="add-custom-game-btn"
-            className="btn btn-primary"
             onClick={() => {
-              setFormError(null);
-              setAddOpen(true);
+              setShowAddModal(true);
             }}
           >
-            + Add game
+            <Plus size={14} aria-hidden="true" />
+            <span>Add game</span>
           </button>
         </div>
       </header>
 
-      {scanMessage ? (
-        <div className="inline-banner" data-testid="rescan-status">
-          {scanMessage}
-        </div>
+      {statusMessage ? (
+        <p className="quiet-status-line" data-testid="rescan-status">
+          {statusMessage}
+        </p>
       ) : null}
 
-      <section className="toolbar surface" aria-label="Library filters">
-        <input
-          ref={searchRef}
-          id="library-search"
-          data-testid="library-search"
-          type="search"
-          className="input search-input"
-          placeholder="Search games…"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-          }}
-        />
-
-        <div className="chip-row" role="group" aria-label="Filter by source">
-          {SOURCE_FILTERS.map((filter) => (
+      <div className="library-toolbar">
+        <div className="library-search-wrap">
+          <Search size={14} className="library-search-icon" aria-hidden="true" />
+          <input
+            ref={searchRef}
+            type="search"
+            className="library-search-input"
+            data-testid="library-search"
+            placeholder="Find a title on the shelf…"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+            }}
+          />
+          {query ? (
             <button
-              key={filter}
               type="button"
-              id={`filter-source-${filter}`}
-              data-testid={`filter-source-${filter}`}
-              className={`chip${sourceFilter === filter ? ' chip-active' : ''}`}
-              aria-pressed={sourceFilter === filter}
+              className="search-clear-btn"
               onClick={() => {
-                setSourceFilter(filter);
+                setQuery('');
               }}
+              aria-label="Clear search"
             >
-              {filter === 'all' ? 'All' : formatSourceLabel(filter)}
+              <X size={13} />
             </button>
-          ))}
+          ) : null}
         </div>
 
-        <div className="toolbar-right">
+        <div className="filter-tabs" role="tablist" aria-label="Filter by launcher">
+          {SOURCE_FILTERS.map((item) => {
+            const active = sourceFilter === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-testid={`filter-source-${item.id}`}
+                className={`filter-tab${active ? ' filter-tab-active' : ''}`}
+                onClick={() => {
+                  setSourceFilter(item.id);
+                }}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="library-right-controls">
           <select
-            id="library-sort"
-            data-testid="library-sort"
-            className="select"
             aria-label="Sort games"
+            className="quiet-select"
+            data-testid="library-sort"
             value={sortBy}
             onChange={(event) => {
-              setSortBy(event.target.value as SortOption);
+              setSortBy(event.target.value as SortKey);
             }}
           >
-            <option value="most-played">Most played</option>
             <option value="recent">Recently played</option>
+            <option value="most-played">Most played</option>
             <option value="title">Title A–Z</option>
           </select>
 
-          <div className="segmented" role="group" aria-label="View layout">
+          <div className="mode-switch" role="group" aria-label="Library view mode">
             <button
               type="button"
-              id="library-view-grid"
               data-testid="library-view-grid"
-              className={`seg-btn${viewMode === 'grid' ? ' seg-btn-active' : ''}`}
+              className={`mode-btn${viewMode === 'grid' ? ' mode-btn-active' : ''}`}
               aria-pressed={viewMode === 'grid'}
               onClick={() => {
                 setViewMode('grid');
               }}
+              title="Cover wall"
             >
-              Grid
+              <LayoutGrid size={14} aria-hidden="true" />
+              <span>Wall</span>
             </button>
             <button
               type="button"
-              id="library-view-list"
               data-testid="library-view-list"
-              className={`seg-btn${viewMode === 'list' ? ' seg-btn-active' : ''}`}
+              className={`mode-btn${viewMode === 'list' ? ' mode-btn-active' : ''}`}
               aria-pressed={viewMode === 'list'}
               onClick={() => {
                 setViewMode('list');
               }}
+              title="Spine shelf"
             >
-              List
+              <BookOpen size={14} aria-hidden="true" />
+              <span>Spines</span>
             </button>
           </div>
         </div>
-      </section>
+      </div>
 
       {filteredGames.length === 0 ? (
-        <div className="surface">
-          <EmptyState
-            title="No matching games"
-            description="Try clearing your search filter, rescanning installed games, or adding a custom executable."
-            actionLabel="Clear filters"
-            actionTestId="library-clear-filters-btn"
-            onAction={() => {
-              setQuery('');
-              setSourceFilter('all');
-            }}
-          />
+        <div className="shelf-empty">
+          <p className="shelf-empty-title">Nothing matches that filter.</p>
+          <p className="shelf-empty-desc">Try clearing the search or rescanning your installed launchers.</p>
         </div>
-      ) : (
-        <div
-          className={viewMode === 'grid' ? 'library-grid' : 'library-list'}
-          data-testid="library-items"
-          data-view-mode={viewMode}
-        >
-          {filteredGames.map(({ game, stats }) => (
-            <button
+      ) : viewMode === 'grid' ? (
+        <div className="cover-wall" data-testid="library-items" data-view-mode="grid">
+          {filteredGames.map(({ game, activeMs }, idx) => (
+            <GameCase
               key={game.id}
-              type="button"
-              data-testid={`library-game-${game.id}`}
-              className={viewMode === 'grid' ? 'game-card surface' : 'game-row surface'}
+              game={game}
+              activeMs={activeMs}
+              isLive={tracker.activeGame?.id === game.id && tracker.state === 'active'}
+              testId={`library-game-${game.id}`}
+              variant="wall"
+              rankIndex={idx}
               onClick={() => {
                 onSelectGame(game.id);
               }}
-            >
-              <div className="game-card-top">
-                <span className="game-card-title">{game.title}</span>
-                <div className="tag-cluster">
-                  {game.excluded ? <span className="source-tag tag-muted">Excluded</span> : null}
-                  <span className="source-tag">{formatSourceLabel(game.source)}</span>
-                </div>
-              </div>
-              <div className="game-card-meta">
-                <span className="game-card-time">
-                  <Duration ms={stats.activeMs} />
-                </span>
-                <span className="game-card-last">
-                  {formatRelativeTime(stats.lastPlayedMs, nowMs)}
-                </span>
-              </div>
-            </button>
+            />
           ))}
+        </div>
+      ) : (
+        <div className="spine-shelf-wrap">
+          <div className="spine-shelf" data-testid="library-items" data-view-mode="list">
+            {filteredGames.map(({ game, activeMs }) => {
+              const tone = getGameToneIndex(game.id);
+              const coverUrl = getOfficialCoverUrl(game);
+              return (
+                <button
+                  key={game.id}
+                  type="button"
+                  data-testid={`library-game-${game.id}`}
+                  className={`game-spine sleeve-tone-${tone}`}
+                  onClick={() => {
+                    onSelectGame(game.id);
+                  }}
+                >
+                  <span className="spine-source">{getGameSourceLabel(game.source)}</span>
+                  <span className="spine-title">{game.title}</span>
+                  <span className="spine-time tabular">
+                    <Duration ms={activeMs} />
+                  </span>
+                  {coverUrl ? <img src={coverUrl} alt="" className="spine-peek-cover" loading="lazy" /> : null}
+                </button>
+              );
+            })}
+          </div>
+          <div className="walnut-ledge" aria-hidden="true">
+            <div className="walnut-ledge-top" />
+            <div className="walnut-ledge-face" />
+          </div>
         </div>
       )}
 
-      {addOpen ? (
+      {showAddModal ? (
         <div
           className="modal-backdrop"
           data-testid="add-game-modal"
@@ -306,70 +329,57 @@ export function LibraryView({
           aria-labelledby="add-game-title"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
-              setAddOpen(false);
+              setShowAddModal(false);
             }
           }}
         >
-          <form className="modal-panel surface" onSubmit={handleSubmitCustomGame}>
-            <h2 id="add-game-title" className="modal-title">
-              Add custom game
+          <form className="collector-modal" onSubmit={handleAddSubmit}>
+            <h2 id="add-game-title" className="editorial-subtitle">
+              Add standalone game
             </h2>
-            <p className="modal-desc">Track any standalone Windows executable manually.</p>
-
-            <label className="field">
-              <span className="field-label">Game title</span>
+            <label className="field-label">
+              <span>Title</span>
               <input
-                id="custom-game-title"
-                data-testid="custom-game-title"
                 type="text"
-                className="input"
-                placeholder="e.g. Factorio"
-                maxLength={120}
+                className="collector-input"
+                data-testid="custom-game-title"
                 value={customTitle}
                 onChange={(event) => {
                   setCustomTitle(event.target.value);
-                  setFormError(null);
                 }}
-                autoFocus
+                placeholder="e.g. Factorio"
               />
             </label>
-
-            <label className="field">
-              <span className="field-label">Executable path</span>
+            <label className="field-label">
+              <span>Executable path</span>
               <input
-                id="custom-game-exe"
-                data-testid="custom-game-exe"
                 type="text"
-                className="input tabular-input"
-                placeholder="C:\Games\Factorio\bin\x64\factorio.exe"
-                maxLength={500}
+                className="collector-input mono-input"
+                data-testid="custom-game-exe"
                 value={customExe}
                 onChange={(event) => {
                   setCustomExe(event.target.value);
-                  setFormError(null);
                 }}
+                placeholder="C:\Games\Factorio\bin\x64\factorio.exe"
               />
             </label>
-
-            {formError ? (
-              <p className="form-error" role="alert">
-                {formError}
-              </p>
-            ) : null}
-
+            {formError ? <p className="field-error">{formError}</p> : null}
             <div className="modal-actions">
               <button
                 type="button"
-                className="btn btn-secondary"
-                data-testid="add-game-cancel"
+                className="collector-btn collector-btn-ghost"
                 onClick={() => {
-                  setAddOpen(false);
+                  setShowAddModal(false);
                 }}
               >
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary" data-testid="add-game-submit">
-                Add game
+              <button
+                type="submit"
+                className="collector-btn collector-btn-primary"
+                data-testid="add-game-submit"
+              >
+                Add to shelf
               </button>
             </div>
           </form>

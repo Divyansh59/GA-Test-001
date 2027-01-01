@@ -1,25 +1,36 @@
-import { Clock, LayoutGrid, Library, Settings, ShieldCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { PlaylogClient, type PlaylogClientSnapshot } from './api/client';
 import { TitleBar } from './components/TitleBar';
+import { useMotionBudget } from './hooks/useMotionBudget';
 import { RendererModuleRegistry } from './modules/registry';
 import type { NavRouteId } from './modules/types';
+import { getGameAccentColor } from './utils/artwork-display';
 import { GameDetailView } from './views/GameDetailView';
 import { LibraryView } from './views/LibraryView';
 import { OverviewView } from './views/OverviewView';
+import { SessionsView } from './views/SessionsView';
 import { SettingsView } from './views/SettingsView';
+import { StatsView } from './views/StatsView';
 
-function NavIcon({ id }: { id: NavRouteId }) {
-  switch (id) {
-    case 'overview':
-      return <LayoutGrid size={16} strokeWidth={1.9} aria-hidden="true" />;
-    case 'library':
-      return <Library size={16} strokeWidth={1.9} aria-hidden="true" />;
-    case 'sessions':
-      return <Clock size={16} strokeWidth={1.9} aria-hidden="true" />;
-    case 'settings':
-      return <Settings size={16} strokeWidth={1.9} aria-hidden="true" />;
+type ActiveScreen = NavRouteId | 'detail';
+
+const DEV_MODE_STORAGE_KEY = 'playlog:developer-mode:v1';
+
+function readInitialDevMode(): boolean {
+  try {
+    return window.localStorage.getItem(DEV_MODE_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
   }
+}
+
+function runViewTransition(update: () => void): void {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (typeof doc.startViewTransition === 'function' && document.documentElement.dataset['motion'] !== 'paused') {
+    doc.startViewTransition(update);
+    return;
+  }
+  update();
 }
 
 export function App() {
@@ -27,11 +38,14 @@ export function App() {
   const client = useMemo(() => new PlaylogClient(), []);
   const navItems = useMemo(() => registry.getNavItems(), [registry]);
 
-  const [activeRoute, setActiveRoute] = useState<NavRouteId>('overview');
+  const [activeScreen, setActiveScreen] = useState<ActiveScreen>('overview');
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
   const [focusSearchTrigger, setFocusSearchTrigger] = useState(0);
+  const [developerMode, setDeveloperMode] = useState<boolean>(readInitialDevMode);
   const [snapshot, setSnapshot] = useState<PlaylogClientSnapshot>(() => client.getSnapshot());
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  const motionPaused = useMotionBudget(snapshot.tracker.state);
 
   useEffect(() => {
     const unsubscribe = client.subscribe(() => {
@@ -49,7 +63,7 @@ export function App() {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setActiveRoute('library');
+        setActiveScreen('library');
         setFocusSearchTrigger((n) => n + 1);
       }
     };
@@ -59,146 +73,174 @@ export function App() {
     };
   }, []);
 
-  const modeLabel =
-    snapshot.adapterMode === 'windows-live' ? 'Windows Live Tracker' : 'Simulated Demo Mode';
+  // Shift ambient room accent subtly to match the active/selected game's palette.
+  useEffect(() => {
+    const targetGame =
+      (activeScreen === 'detail' && selectedGameId
+        ? snapshot.database.games.find((g) => g.id === selectedGameId)
+        : null) ??
+      snapshot.tracker.activeGame ??
+      snapshot.database.games[0] ??
+      null;
+    document.documentElement.style.setProperty('--accent', getGameAccentColor(targetGame));
+  }, [activeScreen, selectedGameId, snapshot.database.games, snapshot.tracker.activeGame]);
+
+  const handleToggleDeveloperMode = (enabled: boolean) => {
+    setDeveloperMode(enabled);
+    try {
+      window.localStorage.setItem(DEV_MODE_STORAGE_KEY, enabled ? 'true' : 'false');
+    } catch {
+      // Ignore storage errors gracefully.
+    }
+  };
+
+  const navigateTo = (route: NavRouteId) => {
+    runViewTransition(() => {
+      setActiveScreen(route);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    });
+  };
+
+  const openGameDetail = (gameId: string) => {
+    runViewTransition(() => {
+      setSelectedGameId(gameId);
+      setActiveScreen('detail');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    });
+  };
+
+  const activeNavId: NavRouteId = activeScreen === 'detail' ? 'library' : activeScreen;
+  const isLightPage = activeScreen === 'stats' || activeScreen === 'sessions';
 
   return (
-    <div className="app-frame" data-testid="app-shell">
-      <TitleBar trackerState={snapshot.tracker.state} />
+    <div
+      className="collector-shell"
+      data-testid="app-shell"
+      data-page-tone={isLightPage ? 'light' : 'dark'}
+    >
+      <TitleBar
+        trackerState={snapshot.tracker.state}
+        navItems={navItems}
+        activeRoute={activeNavId}
+        onNavigate={navigateTo}
+        hasActiveGame={snapshot.tracker.activeGame !== null}
+      />
 
-      <div className="app-layout">
-        <aside className="sidebar" aria-label="Primary navigation">
-          <nav className="nav-list">
-            {navItems.map((item) => {
-              const isActive = activeRoute === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  id={`nav-${item.id}`}
-                  data-testid={`nav-${item.id}`}
-                  className={`nav-item${isActive ? ' nav-item-active' : ''}`}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => {
-                    setActiveRoute(item.id);
-                  }}
-                >
-                  <span className="nav-item-label">
-                    <NavIcon id={item.id} />
-                    <span>{item.label}</span>
-                  </span>
-                  {item.shortcutHint ? <span className="nav-shortcut">{item.shortcutHint}</span> : null}
-                </button>
-              );
-            })}
-          </nav>
+      <main className="collector-main">
+        {activeScreen === 'overview' ? (
+          <OverviewView
+            snapshot={snapshot}
+            nowMs={nowMs}
+            motionPaused={motionPaused}
+            showDevControls={developerMode}
+            onTogglePause={() => {
+              void client.togglePauseTracking();
+            }}
+            onOpenLibrary={() => {
+              navigateTo('library');
+            }}
+            onOpenStats={() => {
+              navigateTo('stats');
+            }}
+            onSelectGame={openGameDetail}
+            onQuickStartDemo={(gameId) => {
+              void client.startDemoSession(gameId);
+            }}
+            onStopDemo={() => {
+              client.stopDemoSession();
+            }}
+            onToggleDemoIdle={() => {
+              void client.toggleDemoIdle();
+            }}
+          />
+        ) : null}
 
-          <div className="sidebar-footer" data-testid="runtime-status">
-            <div className="sidebar-footer-title">
-              <ShieldCheck size={14} className="icon-mint" aria-hidden="true" />
-              <span>Local &amp; Private</span>
-            </div>
-            <div className="sidebar-footer-meta">
-              <span
-                className={`status-dot status-dot-${snapshot.tracker.state === 'active' ? 'active' : snapshot.tracker.state === 'stopped' ? 'stopped' : 'idle'}`}
-                aria-hidden="true"
-              />
-              <span>{modeLabel}</span>
-            </div>
-          </div>
-        </aside>
+        {activeScreen === 'library' ? (
+          <LibraryView
+            snapshot={snapshot}
+            nowMs={nowMs}
+            focusSearchTrigger={focusSearchTrigger}
+            onSelectGame={openGameDetail}
+            onRescan={() => client.rescanLibrary()}
+            onScanArtwork={async () => {
+              await client.scanAllArtwork(false);
+            }}
+            onAddCustomGame={(title, exePath) => {
+              client.addCustomGame(title, exePath);
+            }}
+          />
+        ) : null}
 
-        <main className="main-canvas">
-          {activeRoute === 'overview' ? (
-            <OverviewView
-              snapshot={snapshot}
-              nowMs={nowMs}
-              onTogglePause={() => {
-                void client.togglePauseTracking();
-              }}
-              onOpenLibrary={() => {
-                setActiveRoute('library');
-              }}
-              onSelectGame={(gameId) => {
-                setSelectedGameId(gameId);
-                setActiveRoute('sessions');
-              }}
-              onQuickStartDemo={(gameId) => {
-                void client.startDemoSession(gameId);
-              }}
-              onStopDemo={() => {
-                client.stopDemoSession();
-              }}
-              onToggleDemoIdle={() => {
-                void client.toggleDemoIdle();
-              }}
-            />
-          ) : null}
+        {activeScreen === 'stats' ? (
+          <StatsView snapshot={snapshot} nowMs={nowMs} onSelectGame={openGameDetail} />
+        ) : null}
 
-          {activeRoute === 'library' ? (
-            <LibraryView
-              snapshot={snapshot}
-              nowMs={nowMs}
-              focusSearchTrigger={focusSearchTrigger}
-              onSelectGame={(gameId) => {
-                setSelectedGameId(gameId);
-                setActiveRoute('sessions');
-              }}
-              onRescan={() => client.rescanLibrary()}
-              onAddCustomGame={(title, exePath) => {
-                client.addCustomGame(title, exePath);
-              }}
-            />
-          ) : null}
+        {activeScreen === 'sessions' ? (
+          <SessionsView
+            snapshot={snapshot}
+            nowMs={nowMs}
+            onSelectGame={openGameDetail}
+            onDeleteSession={(sessionId) => {
+              client.deleteSession(sessionId);
+            }}
+          />
+        ) : null}
 
-          {activeRoute === 'sessions' ? (
-            <GameDetailView
-              snapshot={snapshot}
-              nowMs={nowMs}
-              selectedGameId={selectedGameId}
-              onSelectGame={(gameId) => {
-                setSelectedGameId(gameId);
-              }}
-              onBackToLibrary={() => {
-                setActiveRoute('library');
-              }}
-              onUpdateGame={(gameId, patch) => {
-                client.updateGame(gameId, patch);
-              }}
-              onDeleteSession={(sessionId) => {
-                client.deleteSession(sessionId);
-              }}
-              onRemoveGame={(gameId) => {
-                client.removeGame(gameId);
-                setSelectedGameId(null);
-              }}
-            />
-          ) : null}
+        {activeScreen === 'detail' ? (
+          <GameDetailView
+            snapshot={snapshot}
+            nowMs={nowMs}
+            selectedGameId={selectedGameId}
+            onBackToLibrary={() => {
+              navigateTo('library');
+            }}
+            onUpdateGame={(gameId, patch) => {
+              client.updateGame(gameId, patch);
+            }}
+            onDeleteSession={(sessionId) => {
+              client.deleteSession(sessionId);
+            }}
+            onRemoveGame={(gameId) => {
+              client.removeGame(gameId);
+              setSelectedGameId(null);
+            }}
+            onSetManualArtworkMatch={async (gameId, source, storeId) => {
+              await client.setManualArtworkMatch(gameId, source, storeId);
+            }}
+            onOverrideArtworkSlotFile={(gameId, slot) =>
+              client.overrideArtworkSlotFile(gameId, slot)
+            }
+          />
+        ) : null}
 
-          {activeRoute === 'settings' ? (
-            <SettingsView
-              snapshot={snapshot}
-              onUpdateSettings={(patch) => {
-                client.updateSettings(patch);
-              }}
-              onExportData={(format) => client.exportData(format)}
-              onClearAllData={() => {
-                client.clearAllData();
-                setSelectedGameId(null);
-              }}
-              onStartDemoGame={(gameId) => {
-                void client.startDemoSession(gameId);
-              }}
-              onToggleDemoIdle={() => {
-                void client.toggleDemoIdle();
-              }}
-              onStopDemoSession={() => {
-                client.stopDemoSession();
-              }}
-            />
-          ) : null}
-        </main>
-      </div>
+        {activeScreen === 'settings' ? (
+          <SettingsView
+            snapshot={snapshot}
+            developerMode={developerMode}
+            onToggleDeveloperMode={handleToggleDeveloperMode}
+            onUpdateSettings={(patch) => {
+              client.updateSettings(patch);
+            }}
+            onExportData={(format) => client.exportData(format)}
+            onScanArtwork={async () => {
+              await client.scanAllArtwork(true);
+            }}
+            onClearAllData={() => {
+              client.clearAllData();
+              setSelectedGameId(null);
+            }}
+            onStartDemoGame={(gameId) => {
+              void client.startDemoSession(gameId);
+            }}
+            onToggleDemoIdle={() => {
+              void client.toggleDemoIdle();
+            }}
+            onStopDemoSession={() => {
+              client.stopDemoSession();
+            }}
+          />
+        ) : null}
+      </main>
     </div>
   );
 }

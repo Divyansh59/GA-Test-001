@@ -2,10 +2,11 @@ import type { NavModuleDescriptor, OverviewWidgetDescriptor } from './types';
 
 /** Ordered core navigation routes. Future features register here without editing App shell logic. */
 export const CORE_NAV_MODULES: readonly NavModuleDescriptor[] = [
-  { id: 'overview', label: 'Overview', order: 1 },
+  { id: 'overview', label: 'Home', order: 1 },
   { id: 'library', label: 'Library', order: 2, shortcutHint: 'Ctrl+K' },
-  { id: 'sessions', label: 'Sessions', order: 3 },
-  { id: 'settings', label: 'Settings', order: 4 },
+  { id: 'stats', label: 'Stats', order: 3 },
+  { id: 'sessions', label: 'Sessions', order: 4 },
+  { id: 'settings', label: 'Settings', order: 5 },
 ];
 
 /** Minimal registry allowing feature modules to plug into navigation and Overview slots. */

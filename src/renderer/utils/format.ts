@@ -65,3 +65,35 @@ export function formatSourceLabel(source: GameSource): string {
       return 'Custom';
   }
 }
+
+/** Formats a timestamp as a concise local time (e.g., "09:42 PM"). */
+export function formatTimeOfDay(timestampMs: number): string {
+  return new Date(timestampMs).toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/** Formats a calendar day heading for the Sessions memory journal. */
+export function formatDayHeading(timestampMs: number, nowMs: number): string {
+  const target = new Date(timestampMs);
+  const now = new Date(nowMs);
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  if (sameDay(target, now)) {
+    return 'Today';
+  }
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (sameDay(target, yesterday)) {
+    return 'Yesterday';
+  }
+  return target.toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+}

@@ -1,94 +1,94 @@
-import { Activity, CalendarDays, Gamepad2, Pause, Play, Square } from 'lucide-react';
-import { useMemo } from 'react';
-import { computePlaytimeSummary, formatDateKey, getLocalUtcOffsetMinutes } from '../../core';
+import { ArrowRight, Pause, Play, Square } from 'lucide-react';
+import { useEffect, useMemo, useRef } from 'react';
+import { computePlaytimeSummary, getLocalUtcOffsetMinutes } from '../../core';
 import type { PlaylogClientSnapshot } from '../api/client';
-import heroBackdrop from '../assets/hero-backdrop.jpg';
-import { BarChart, type BarChartDatum } from '../components/BarChart';
 import { Duration } from '../components/Duration';
-import { EmptyState } from '../components/EmptyState';
-import { GameCover } from '../components/GameCover';
-import { PlatformBadge } from '../components/PlatformBadge';
+import { FlipClock } from '../components/FlipClock';
+import { GameCase } from '../components/GameCase';
+import {
+  getGameSourceLabel,
+  getGameToneIndex,
+  getOfficialHeroUrl,
+  getOfficialLogoUrl,
+} from '../utils/artwork-display';
 import { formatRelativeTime } from '../utils/format';
 import { aggregateByGame, mergeSessions } from '../utils/sessions';
-
-const MS_DAY = 86_400_000;
 
 interface OverviewViewProps {
   snapshot: PlaylogClientSnapshot;
   nowMs: number;
+  motionPaused: boolean;
+  showDevControls: boolean;
   onTogglePause: () => void;
   onOpenLibrary: () => void;
+  onOpenStats: () => void;
   onSelectGame: (gameId: string) => void;
   onQuickStartDemo: (gameId: string) => void;
   onStopDemo: () => void;
   onToggleDemoIdle: () => void;
 }
 
-function getWeekdayLabel(timestampMs: number): string {
-  return new Date(timestampMs).toLocaleDateString(undefined, { weekday: 'short' });
-}
-
+/**
+ * Home — "The Collector's Shelf".
+ * Opens edge-to-edge with the current or last played game's official key art, logo, and giant
+ * split-flap flip-clock timer, resting above a physical walnut shelf of tilting upright game cases.
+ */
 export function OverviewView({
   snapshot,
   nowMs,
+  motionPaused,
+  showDevControls,
   onTogglePause,
   onOpenLibrary,
+  onOpenStats,
   onSelectGame,
   onQuickStartDemo,
   onStopDemo,
   onToggleDemoIdle,
 }: OverviewViewProps) {
   const { database, tracker, adapterMode, isTrackingPaused, isSimulatingIdle } = snapshot;
+  const heroArtRef = useRef<HTMLDivElement | null>(null);
+  const heroStageRef = useRef<HTMLDivElement | null>(null);
+
   const allSessions = useMemo(
     () => mergeSessions(database.sessions, tracker.activeSession),
     [database.sessions, tracker.activeSession],
   );
-
+  const statsMap = useMemo(() => aggregateByGame(allSessions), [allSessions]);
   const offset = getLocalUtcOffsetMinutes(nowMs);
   const summary = useMemo(
     () => computePlaytimeSummary(allSessions, nowMs, offset),
     [allSessions, nowMs, offset],
   );
 
-  const chartData = useMemo<BarChartDatum[]>(() => {
-    const bucketTotals = new Map<string, number>();
-    for (const session of allSessions) {
-      for (const [dateKey, ms] of Object.entries(session.dailyBuckets)) {
-        bucketTotals.set(dateKey, (bucketTotals.get(dateKey) ?? 0) + ms);
-      }
-    }
-    const items: BarChartDatum[] = [];
-    for (let daysAgo = 6; daysAgo >= 0; daysAgo -= 1) {
-      const ts = nowMs - daysAgo * MS_DAY;
-      const key = formatDateKey(ts, offset);
-      items.push({
-        key,
-        label: daysAgo === 0 ? 'Today' : getWeekdayLabel(ts),
-        valueMs: bucketTotals.get(key) ?? 0,
-        isToday: daysAgo === 0,
+  const shelfGames = useMemo(() => {
+    const items = database.games
+      .filter((g) => !g.excluded)
+      .map((game) => {
+        const stats = statsMap.get(game.id);
+        return {
+          game,
+          activeMs: stats?.activeMs ?? 0,
+          lastPlayedMs: stats?.lastPlayedMs ?? null,
+        };
       });
-    }
-    return items;
-  }, [allSessions, nowMs, offset]);
-
-  const recentGames = useMemo(() => {
-    const statsMap = aggregateByGame(allSessions);
-    const items = database.games.map((game) => {
-      const stats = statsMap.get(game.id);
-      return {
-        game,
-        activeMs: stats?.activeMs ?? 0,
-        lastPlayedMs: stats?.lastPlayedMs ?? null,
-      };
-    });
     items.sort((a, b) => (b.lastPlayedMs ?? 0) - (a.lastPlayedMs ?? 0));
-    return items.slice(0, 4);
-  }, [database.games, allSessions]);
+    return items.slice(0, 6);
+  }, [database.games, statsMap]);
 
   const activeGame = tracker.activeGame;
   const activeSession = tracker.activeSession;
-  const featuredGame = activeGame ?? recentGames[0]?.game ?? null;
-  const featuredStats = featuredGame ? aggregateByGame(allSessions).get(featuredGame.id) : undefined;
+  const featuredGame = activeGame ?? shelfGames[0]?.game ?? database.games[0] ?? null;
+  const featuredStats = featuredGame ? statsMap.get(featuredGame.id) : undefined;
+  const heroUrl = featuredGame ? getOfficialHeroUrl(featuredGame) : null;
+  const logoUrl = featuredGame ? getOfficialLogoUrl(featuredGame) : null;
+  const toneIdx = featuredGame ? getGameToneIndex(featuredGame.id) : 0;
+
+  const isLive = tracker.state === 'active';
+  const isPaused =
+    tracker.state === 'idle-paused' ||
+    tracker.state === 'manual-paused' ||
+    tracker.state === 'focus-lost-grace';
 
   const stateLabel =
     tracker.state === 'active'
@@ -99,98 +99,161 @@ export function OverviewView({
           ? 'Tracking paused'
           : tracker.state === 'focus-lost-grace'
             ? 'Paused — unfocused'
-            : 'No active session';
+            : 'Last played on shelf';
 
-  const stateTone =
-    tracker.state === 'active'
-      ? 'active'
-      : tracker.state === 'stopped'
-        ? 'stopped'
-        : 'idle';
+  const clockMs = activeSession
+    ? activeSession.activeMs
+    : (featuredStats?.activeMs ?? 0);
+
+  // Multi-layer scroll parallax (paused automatically while playing, hidden, or reduced motion).
+  useEffect(() => {
+    if (motionPaused) {
+      if (heroArtRef.current) {
+        heroArtRef.current.style.transform = 'translate3d(0, 0, 0)';
+      }
+      if (heroStageRef.current) {
+        heroStageRef.current.style.transform = 'translate3d(0, 0, 0)';
+      }
+      return;
+    }
+
+    let rafId = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const y = Math.min(window.scrollY, 420);
+        if (heroArtRef.current) {
+          heroArtRef.current.style.transform = `translate3d(0, ${Math.round(y * 0.24)}px, 0) scale(1.04)`;
+        }
+        if (heroStageRef.current) {
+          heroStageRef.current.style.transform = `translate3d(0, ${Math.round(y * 0.08)}px, 0)`;
+        }
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [motionPaused]);
 
   return (
-    <div className="view-stack" data-testid="overview-view">
-      <header className="view-header">
-        <div>
-          <h1 className="view-title">Overview</h1>
-          <p className="view-subtitle">
-            Active gameplay only — idle &amp; alt-tab time excluded automatically.
-          </p>
-        </div>
-        <button
-          type="button"
-          id="toggle-tracking-btn"
-          data-testid="toggle-tracking-btn"
-          className="btn btn-secondary"
-          onClick={onTogglePause}
+    <div className="home-view" data-testid="overview-view">
+      {/* Edge-to-edge cinematic hero */}
+      <section className="hero-stage" data-testid="spotlight-card" aria-label="Featured game">
+        <div
+          ref={heroArtRef}
+          className={`hero-backdrop${heroUrl ? '' : ` sleeve-tone-${toneIdx}`}`}
+          aria-hidden="true"
         >
-          {isTrackingPaused ? (
-            <>
-              <Play size={14} aria-hidden="true" />
-              <span>Resume tracking</span>
-            </>
-          ) : (
-            <>
-              <Pause size={14} aria-hidden="true" />
-              <span>Pause tracking</span>
-            </>
-          )}
-        </button>
-      </header>
+          {heroUrl ? (
+            <img src={heroUrl} alt="" className="hero-backdrop-img" />
+          ) : null}
+        </div>
+        <div className="hero-vignette" aria-hidden="true" />
 
-      <section className="bento-top" aria-label="Now playing and summary">
-        <article className="hero-card" data-testid="spotlight-card">
-          <img src={heroBackdrop} alt="" className="hero-bg-img" aria-hidden="true" />
-          <div className="hero-bg-scrim" aria-hidden="true" />
+        <div ref={heroStageRef} className="hero-foreground">
+          <div className="hero-top-meta">
+            <span className="hero-eyebrow">
+              <span className={`live-dot live-dot-${isLive ? 'active' : isPaused ? 'idle' : 'stopped'}`} aria-hidden="true" />
+              <span data-testid="tracker-state-label">{stateLabel}</span>
+            </span>
+            {featuredGame ? (
+              <span className="hero-source-note">{getGameSourceLabel(featuredGame.source)}</span>
+            ) : null}
+          </div>
 
-          {activeGame && activeSession ? (
-            <>
-              <div className="hero-main">
-                <div className="hero-identity">
-                  <GameCover gameId={activeGame.id} title={activeGame.title} size="lg" />
-                  <div className="hero-meta">
-                    <div className="hero-badges">
-                      <span className={`state-pill state-pill-${stateTone}`}>
-                        <span className={`status-dot status-dot-${stateTone}`} aria-hidden="true" />
-                        <span data-testid="tracker-state-label">{stateLabel}</span>
-                      </span>
-                      <PlatformBadge source={activeGame.source} />
-                    </div>
-                    <h2 className="hero-game-title">{activeGame.title}</h2>
-                    <p className="hero-sub">
-                      Idle excluded: <strong className="hero-strong"><Duration ms={activeSession.idleExcludedMs} /></strong>
-                    </p>
-                  </div>
-                </div>
+          <div className="hero-center-band">
+            <div className="hero-identity">
+              {featuredGame ? (
+                logoUrl ? (
+                  <>
+                    <img src={logoUrl} alt={featuredGame.title} className="hero-official-logo" />
+                    <h1 className="sr-only">{featuredGame.title}</h1>
+                  </>
+                ) : (
+                  <h1 className="hero-display-title">{featuredGame.title}</h1>
+                )
+              ) : (
+                <h1 className="hero-display-title">Your shelf awaits.</h1>
+              )}
 
-                <div className="hero-timer-block">
-                  <span className="hero-timer-label">Active session</span>
-                  <div className="hero-timer" data-testid="live-session-timer">
-                    <Duration ms={activeSession.activeMs} mode="clock" />
-                  </div>
-                </div>
-              </div>
+              <p className="hero-lead">
+                {featuredGame ? (
+                  activeSession ? (
+                    <>
+                      Session running ·{' '}
+                      <span className="tabular">
+                        <Duration ms={activeSession.idleExcludedMs} />
+                      </span>{' '}
+                      idle excluded
+                    </>
+                  ) : (
+                    <>
+                      Last played {formatRelativeTime(featuredStats?.lastPlayedMs ?? null, nowMs)} ·{' '}
+                      <button type="button" className="quiet-inline-link" onClick={onOpenStats}>
+                        <span className="tabular">
+                          <Duration ms={summary.activeTodayMs} />
+                        </span>{' '}
+                        today
+                      </button>
+                    </>
+                  )
+                ) : (
+                  'Scan your installed Steam, GOG, Epic, or Xbox games to fill your collection.'
+                )}
+              </p>
 
-              <div className="hero-footer">
-                <div className="hero-stats-inline">
-                  <span>
-                    Today <strong className="tabular"><Duration ms={summary.activeTodayMs} /></strong>
-                  </span>
-                  <span>
-                    Game total{' '}
-                    <strong className="tabular">
-                      <Duration ms={featuredStats?.activeMs ?? activeSession.activeMs} />
-                    </strong>
-                  </span>
-                </div>
+              <div className="hero-actions">
+                <button
+                  type="button"
+                  id="toggle-tracking-btn"
+                  data-testid="toggle-tracking-btn"
+                  className="collector-btn collector-btn-primary"
+                  onClick={onTogglePause}
+                >
+                  {isTrackingPaused ? (
+                    <>
+                      <Play size={14} aria-hidden="true" />
+                      <span>Resume tracking</span>
+                    </>
+                  ) : (
+                    <>
+                      <Pause size={14} aria-hidden="true" />
+                      <span>Pause tracking</span>
+                    </>
+                  )}
+                </button>
 
-                <div className="hero-actions">
-                  {adapterMode === 'demo' ? (
+                {featuredGame ? (
+                  <button
+                    type="button"
+                    className="collector-btn collector-btn-ghost"
+                    onClick={() => {
+                      onSelectGame(featuredGame.id);
+                    }}
+                  >
+                    <span>Open case</span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="collector-btn collector-btn-ghost"
+                    onClick={onOpenLibrary}
+                  >
+                    <span>Open Library</span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                )}
+
+                {adapterMode === 'demo' && showDevControls ? (
+                  activeSession ? (
                     <>
                       <button
                         type="button"
                         data-testid="demo-toggle-idle-btn"
-                        className="btn btn-glass btn-sm"
+                        className="collector-btn collector-btn-quiet"
                         onClick={onToggleDemoIdle}
                       >
                         {isSimulatingIdle ? 'Return active' : 'Simulate idle'}
@@ -198,71 +261,18 @@ export function OverviewView({
                       <button
                         type="button"
                         data-testid="demo-stop-btn"
-                        className="btn btn-glass btn-sm"
+                        className="collector-btn collector-btn-quiet"
                         onClick={onStopDemo}
                       >
                         <Square size={12} aria-hidden="true" />
-                        <span>End session</span>
+                        <span>End</span>
                       </button>
                     </>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => {
-                      onSelectGame(activeGame.id);
-                    }}
-                  >
-                    Open details
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="hero-main">
-                <div className="hero-identity">
-                  {featuredGame ? (
-                    <GameCover gameId={featuredGame.id} title={featuredGame.title} size="lg" />
-                  ) : null}
-                  <div className="hero-meta">
-                    <div className="hero-badges">
-                      <span className={`state-pill state-pill-${stateTone}`}>
-                        <span className={`status-dot status-dot-${stateTone}`} aria-hidden="true" />
-                        <span data-testid="tracker-state-label">{stateLabel}</span>
-                      </span>
-                      {featuredGame ? <PlatformBadge source={featuredGame.source} /> : null}
-                    </div>
-                    <h2 className="hero-game-title">
-                      {featuredGame ? featuredGame.title : 'Ready to track'}
-                    </h2>
-                    <p className="hero-sub">
-                      Launch any installed game to start tracking active playtime automatically.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="hero-footer">
-                <div className="hero-stats-inline">
-                  {featuredGame ? (
-                    <span>
-                      Total logged{' '}
-                      <strong className="tabular">
-                        <Duration ms={featuredStats?.activeMs ?? 0} />
-                      </strong>
-                    </span>
-                  ) : (
-                    <span>No games discovered yet</span>
-                  )}
-                </div>
-
-                <div className="hero-actions">
-                  {adapterMode === 'demo' && database.games[0] ? (
+                  ) : database.games[0] ? (
                     <button
                       type="button"
                       data-testid="demo-start-btn"
-                      className="btn btn-primary btn-sm"
+                      className="collector-btn collector-btn-quiet"
                       onClick={() => {
                         const first = database.games[0];
                         if (first) {
@@ -271,126 +281,97 @@ export function OverviewView({
                       }}
                     >
                       <Play size={12} aria-hidden="true" />
-                      <span>Simulate {database.games[0].title}</span>
+                      <span>Simulate play</span>
                     </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    data-testid="overview-open-library-btn"
-                    className="btn btn-glass btn-sm"
-                    onClick={onOpenLibrary}
-                  >
-                    Browse library
-                  </button>
-                </div>
+                  ) : null
+                ) : null}
               </div>
-            </>
-          )}
-        </article>
-
-        <div className="bento-kpis">
-          <div className="kpi-card bento-card">
-            <div>
-              <span className="kpi-label">Active today</span>
-              <span className="kpi-value" data-testid="metric-active-today">
-                <Duration ms={summary.activeTodayMs} />
-              </span>
             </div>
-            <span className="kpi-icon kpi-icon-mint" aria-hidden="true">
-              <Activity size={18} strokeWidth={2} />
-            </span>
-          </div>
 
-          <div className="kpi-card bento-card">
-            <div>
-              <span className="kpi-label">Last 7 days</span>
-              <span className="kpi-value" data-testid="metric-active-week">
-                <Duration ms={summary.activeWeekMs} />
-              </span>
-            </div>
-            <span className="kpi-icon kpi-icon-violet" aria-hidden="true">
-              <CalendarDays size={18} strokeWidth={2} />
-            </span>
-          </div>
-
-          <div className="kpi-card bento-card">
-            <div>
-              <span className="kpi-label">Games tracked</span>
-              <span className="kpi-value tabular" data-testid="metric-games-tracked">
-                {database.games.length}
-              </span>
-            </div>
-            <span className="kpi-icon kpi-icon-neutral" aria-hidden="true">
-              <Gamepad2 size={18} strokeWidth={2} />
-            </span>
+            {featuredGame ? (
+              <div className="hero-clock-wrap">
+                <span className="hero-clock-caption">
+                  {activeSession ? 'Active session' : 'Total time logged'}
+                </span>
+                <FlipClock
+                  ms={clockMs}
+                  isLive={isLive}
+                  isPaused={isPaused}
+                  testId="live-session-timer"
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
 
-      <section className="bento-bottom">
-        <div className="bento-card section-panel">
-          <div className="panel-header">
-            <div>
-              <h2 className="panel-title">Last 7 days</h2>
-              <span className="panel-meta">Daily active playtime</span>
-            </div>
-            <span className="chip-static">Active only</span>
+      {/* Physical Collector's Shelf of upright tilting game cases */}
+      <section className="shelf-section" aria-label="On your shelf">
+        <div className="shelf-header-row">
+          <div className="shelf-heading-group">
+            <h2 className="shelf-heading">On your shelf</h2>
+            <span className="shelf-summary-line">
+              <span className="tabular" data-testid="metric-games-tracked">
+                {database.games.length}
+              </span>{' '}
+              collected ·{' '}
+              <span className="tabular" data-testid="metric-active-today">
+                <Duration ms={summary.activeTodayMs} />
+              </span>{' '}
+              today ·{' '}
+              <span className="tabular" data-testid="metric-active-week">
+                <Duration ms={summary.activeWeekMs} />
+              </span>{' '}
+              this week
+            </span>
           </div>
-          <BarChart
-            data={chartData}
-            testId="overview-7day-chart"
-            ariaLabel="Active playtime over the last 7 days"
-            emptyActionLabel="Browse library"
-            onEmptyAction={onOpenLibrary}
-          />
+
+          <button type="button" className="quiet-link" onClick={onOpenLibrary}>
+            <span>Browse full library</span>
+            <ArrowRight size={14} aria-hidden="true" />
+          </button>
         </div>
 
-        <div className="bento-card section-panel">
-          <div className="panel-header">
-            <h2 className="panel-title">Recently played</h2>
-            <button type="button" className="btn-link" onClick={onOpenLibrary}>
-              View library
+        {shelfGames.length === 0 ? (
+          <div className="shelf-empty">
+            <p className="shelf-empty-title">No cases on the shelf yet.</p>
+            <p className="shelf-empty-desc">
+              Head to Library to scan Steam, GOG, Epic, and Xbox or add a standalone executable.
+            </p>
+            <button
+              type="button"
+              className="collector-btn collector-btn-primary"
+              data-testid="empty-open-library-btn"
+              onClick={onOpenLibrary}
+            >
+              Scan installed games
             </button>
           </div>
-          {recentGames.length === 0 ? (
-            <EmptyState
-              title="No games yet"
-              description="Scan your installed games or add a custom executable to begin."
-              actionLabel="Open library"
-              actionTestId="empty-open-library-btn"
-              onAction={onOpenLibrary}
-            />
-          ) : (
-            <ul className="recent-list" data-testid="recent-games-list">
-              {recentGames.map(({ game, activeMs, lastPlayedMs }) => (
-                <li key={game.id}>
-                  <button
-                    type="button"
-                    className="recent-row"
-                    data-testid={`recent-game-${game.id}`}
-                    onClick={() => {
-                      onSelectGame(game.id);
-                    }}
-                  >
-                    <div className="recent-row-left">
-                      <GameCover gameId={game.id} title={game.title} size="sm" />
-                      <div className="recent-text">
-                        <span className="recent-title">{game.title}</span>
-                        <span className="recent-meta">
-                          <PlatformBadge source={game.source} compact />
-                          <span>{formatRelativeTime(lastPlayedMs, nowMs)}</span>
-                        </span>
-                      </div>
-                    </div>
-                    <span className="recent-duration">
-                      <Duration ms={activeMs} />
-                    </span>
-                  </button>
-                </li>
+        ) : (
+          <div className="shelf-stage">
+            <div className="shelf-cases" data-testid="recent-games-list">
+              {shelfGames.map(({ game, activeMs, lastPlayedMs }, idx) => (
+                <GameCase
+                  key={game.id}
+                  game={game}
+                  activeMs={activeMs}
+                  subtitle={formatRelativeTime(lastPlayedMs, nowMs)}
+                  isLive={activeGame?.id === game.id && isLive}
+                  testId={`recent-game-${game.id}`}
+                  variant="shelf"
+                  rankIndex={idx}
+                  onClick={() => {
+                    onSelectGame(game.id);
+                  }}
+                />
               ))}
-            </ul>
-          )}
-        </div>
+            </div>
+            <div className="walnut-ledge" aria-hidden="true">
+              <div className="walnut-ledge-top" />
+              <div className="walnut-ledge-face" />
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
