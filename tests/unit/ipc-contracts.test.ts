@@ -1,13 +1,26 @@
+import type { IpcMain } from 'electron';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { registerIpcHandlers, type IpcHandlerDeps } from '../../src/main/ipc-handlers';
 import {
   assertBoundedString,
   assertFiniteNumberInRange,
   IPC_CHANNELS,
   isAllowedIpcChannel,
   isPlainObject,
+  type IpcStateSnapshot,
 } from '../../src/shared/ipc-contracts';
+import { createEmptyDatabase } from '../../src/storage/migrations';
+
+function makeSnapshot(): IpcStateSnapshot {
+  return {
+    database: createEmptyDatabase(),
+    tracker: { state: 'stopped', activeGame: null, activeSession: null },
+    adapterMode: 'demo',
+    isTrackingPaused: false,
+  };
+}
 
 describe('IPC contracts and validators', () => {
   it('allows only declared IPC channels', () => {
@@ -20,7 +33,10 @@ describe('IPC contracts and validators', () => {
 
   it('keeps preload channel literals aligned with IPC_CHANNELS', () => {
     const preloadSource = readFileSync(resolve('src/main/preload.ts'), 'utf8');
-    const invoked = Array.from(preloadSource.matchAll(/ipcRenderer\.invoke\('([^']+)'\)/g), (m) => m[1]);
+    const invoked = Array.from(
+      preloadSource.matchAll(/ipcRenderer\.invoke\('([^']+)'/g),
+      (m) => m[1],
+    );
     expect(invoked.sort()).toEqual(Object.values(IPC_CHANNELS).sort());
   });
 
@@ -41,8 +57,54 @@ describe('IPC contracts and validators', () => {
   it('validates finite numeric ranges', () => {
     expect(assertFiniteNumberInRange(300_000, 60_000, 1_800_000, 'idleThresholdMs')).toBe(300_000);
     expect(() => assertFiniteNumberInRange(Number.NaN, 0, 10, 'value')).toThrow(TypeError);
-    expect(() => assertFiniteNumberInRange(Number.POSITIVE_INFINITY, 0, 10, 'value')).toThrow(TypeError);
+    expect(() => assertFiniteNumberInRange(Number.POSITIVE_INFINITY, 0, 10, 'value')).toThrow(
+      TypeError,
+    );
     expect(() => assertFiniteNumberInRange(-1, 0, 10, 'value')).toThrow(RangeError);
     expect(() => assertFiniteNumberInRange(11, 0, 10, 'value')).toThrow(RangeError);
+  });
+
+  it('validates IPC payloads at the main-process handler boundary', async () => {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const fakeIpcMain = {
+      handle: (channel: string, handler: (...args: unknown[]) => unknown) => {
+        handlers.set(channel, handler);
+      },
+    } as unknown as IpcMain;
+
+    const snap = makeSnapshot();
+    const deps: IpcHandlerDeps = {
+      getAppInfo: () => ({ name: 'Playlog', version: '0.1.0', platform: 'win32', adapterMode: 'demo' }),
+      getState: vi.fn(() => Promise.resolve(snap)),
+      togglePauseTracking: vi.fn(() => Promise.resolve(snap)),
+      rescanLibrary: vi.fn(() => Promise.resolve({ scannedCount: 0, snapshot: snap })),
+      addCustomGame: vi.fn(() => Promise.resolve(snap)),
+      updateGame: vi.fn(() => Promise.resolve(snap)),
+      removeGame: vi.fn(() => Promise.resolve(snap)),
+      deleteSession: vi.fn(() => Promise.resolve(snap)),
+      updateSettings: vi.fn(() => Promise.resolve(snap)),
+      exportData: vi.fn(() => Promise.resolve('{}')),
+      clearAllData: vi.fn(() => Promise.resolve(snap)),
+    };
+
+    registerIpcHandlers(fakeIpcMain, deps);
+    expect(handlers.size).toBe(Object.values(IPC_CHANNELS).length);
+
+    expect(handlers.get(IPC_CHANNELS.APP_PING)?.({})).toBe('pong');
+    await handlers.get(IPC_CHANNELS.LIBRARY_ADD_CUSTOM)?.({}, '  Factorio  ', ' C:\\factorio.exe ');
+    expect(deps.addCustomGame).toHaveBeenCalledWith('Factorio', 'C:\\factorio.exe');
+
+    expect(() => handlers.get(IPC_CHANNELS.GAME_UPDATE)?.({}, 'g1', 'not-an-object')).toThrow(TypeError);
+    expect(() => handlers.get(IPC_CHANNELS.GAME_UPDATE)?.({}, 'g1', { excluded: 'yes' })).toThrow(TypeError);
+    expect(() => handlers.get(IPC_CHANNELS.SETTINGS_UPDATE)?.({}, { adapterMode: 'shell' })).toThrow(TypeError);
+    expect(() => handlers.get(IPC_CHANNELS.DATA_EXPORT)?.({}, 'xml')).toThrow(TypeError);
+
+    await handlers.get(IPC_CHANNELS.GAME_UPDATE)?.({}, 'g1', {
+      idleThresholdOverrideMs: null,
+      notes: 'ok',
+      tags: ['rpg'],
+    });
+    await handlers.get(IPC_CHANNELS.SETTINGS_UPDATE)?.({}, { idleThresholdMs: 120_000, adapterMode: 'auto' });
+    expect(await handlers.get(IPC_CHANNELS.DATA_EXPORT)?.({}, 'json')).toBe('{}');
   });
 });

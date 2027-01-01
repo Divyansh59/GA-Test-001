@@ -1,4 +1,11 @@
-import type { AppInfo } from './types';
+import type {
+  AppInfo,
+  AppSettings,
+  GameRecord,
+  PlaylogDatabase,
+  SessionRecord,
+  TrackerState,
+} from './types';
 
 /**
  * Allow-listed IPC channel names.
@@ -7,14 +14,54 @@ import type { AppInfo } from './types';
 export const IPC_CHANNELS = {
   APP_GET_INFO: 'playlog:app:get-info',
   APP_PING: 'playlog:app:ping',
+  STATE_GET: 'playlog:state:get',
+  TRACKING_TOGGLE_PAUSE: 'playlog:tracking:toggle-pause',
+  LIBRARY_RESCAN: 'playlog:library:rescan',
+  LIBRARY_ADD_CUSTOM: 'playlog:library:add-custom',
+  GAME_UPDATE: 'playlog:game:update',
+  GAME_REMOVE: 'playlog:game:remove',
+  SESSION_DELETE: 'playlog:session:delete',
+  SETTINGS_UPDATE: 'playlog:settings:update',
+  DATA_EXPORT: 'playlog:data:export',
+  DATA_CLEAR_ALL: 'playlog:data:clear-all',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
+
+/** Snapshot payload returned from Electron main process to the renderer. */
+export interface IpcStateSnapshot {
+  database: PlaylogDatabase;
+  tracker: {
+    state: TrackerState;
+    activeGame: GameRecord | null;
+    activeSession: SessionRecord | null;
+  };
+  adapterMode: 'windows-live' | 'demo';
+  isTrackingPaused: boolean;
+}
+
+export interface GameUpdateIpcPatch {
+  title?: string;
+  excluded?: boolean;
+  idleThresholdOverrideMs?: number | null;
+  notes?: string;
+  tags?: string[];
+}
 
 /** Minimal typed bridge exposed to the sandboxed renderer as window.playlogApi. */
 export interface PlaylogApi {
   getAppInfo: () => Promise<AppInfo>;
   ping: () => Promise<'pong'>;
+  getState: () => Promise<IpcStateSnapshot>;
+  togglePauseTracking: () => Promise<IpcStateSnapshot>;
+  rescanLibrary: () => Promise<{ scannedCount: number; snapshot: IpcStateSnapshot }>;
+  addCustomGame: (title: string, executablePath: string) => Promise<IpcStateSnapshot>;
+  updateGame: (gameId: string, patch: GameUpdateIpcPatch) => Promise<IpcStateSnapshot>;
+  removeGame: (gameId: string) => Promise<IpcStateSnapshot>;
+  deleteSession: (sessionId: string) => Promise<IpcStateSnapshot>;
+  updateSettings: (patch: Partial<AppSettings>) => Promise<IpcStateSnapshot>;
+  exportData: (format: 'json' | 'csv') => Promise<string>;
+  clearAllData: () => Promise<IpcStateSnapshot>;
 }
 
 /** Runtime guard checking whether an unknown value is a plain object record. */

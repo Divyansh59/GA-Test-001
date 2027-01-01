@@ -1,11 +1,7 @@
 import { DEFAULT_SETTINGS, recoverUnclosedSessions, TrackerEngine, type TrackerStatus } from '../../core';
 import { DemoLibraryScanner, DemoTrackerAdapter } from '../../platform/demo/demo-adapter';
-import type {
-  AppSettings,
-  GameRecord,
-  PlaylogDatabase,
-  SessionRecord,
-} from '../../shared/types';
+import type { IpcStateSnapshot, PlaylogApi } from '../../shared/ipc-contracts';
+import type { AppSettings, GameRecord, PlaylogDatabase, SessionRecord } from '../../shared/types';
 import { exportToCsv, exportToJson } from '../../storage/exporters';
 import { buildDemoSeedDatabase } from './demo-seed';
 
@@ -53,12 +49,25 @@ function saveToLocalStorage(database: PlaylogDatabase): void {
   }
 }
 
+function fromIpcSnapshot(ipc: IpcStateSnapshot): PlaylogClientSnapshot {
+  return {
+    database: ipc.database,
+    tracker: ipc.tracker,
+    adapterMode: ipc.adapterMode,
+    isTrackingPaused: ipc.isTrackingPaused,
+    isSimulatingIdle: false,
+  };
+}
+
 /**
- * Pure browser/demo-backed client driving the real Playlog TrackerEngine + DemoAdapter.
- * Used directly in web previews & Playwright E2E until Electron main IPC adds full store hooks in PR #7.
+ * Unified Playlog client:
+ * - In Electron (when `window.playlogApi` exists), delegates all mutations & polling to main-process IPC.
+ * - In browser preview / Playwright web E2E, runs the real TrackerEngine + DemoAdapter with localStorage.
  */
 export class PlaylogClient {
+  private readonly ipc: PlaylogApi | null;
   private database: PlaylogDatabase;
+  private ipcSnapshot: PlaylogClientSnapshot | null = null;
   private readonly scanner = new DemoLibraryScanner();
   private readonly adapter = new DemoTrackerAdapter();
   private readonly engine: TrackerEngine;
@@ -69,6 +78,7 @@ export class PlaylogClient {
   private timerId: number | null = null;
 
   constructor(nowMs: number = Date.now()) {
+    this.ipc = window.playlogApi ?? null;
     this.database = loadFromLocalStorage(nowMs);
     this.engine = new TrackerEngine({
       games: this.database.games,
@@ -93,6 +103,18 @@ export class PlaylogClient {
     if (this.timerId !== null) {
       return;
     }
+    if (this.ipc) {
+      const bridge = this.ipc;
+      void bridge.getState().then((snap) => {
+        this.applyIpcSnapshot(snap);
+      });
+      this.timerId = window.setInterval(() => {
+        void bridge.getState().then((snap) => {
+          this.applyIpcSnapshot(snap);
+        });
+      }, 1_000);
+      return;
+    }
     this.timerId = window.setInterval(() => {
       void this.tick(Date.now());
     }, 1_000);
@@ -106,12 +128,19 @@ export class PlaylogClient {
   }
 
   async tick(nowMs: number = Date.now()): Promise<void> {
+    if (this.ipc) {
+      this.applyIpcSnapshot(await this.ipc.getState());
+      return;
+    }
     const snapshot = await this.adapter.getSnapshot(nowMs, this.isTrackingPaused);
     this.engine.tick(snapshot);
     this.notify();
   }
 
   getSnapshot(): PlaylogClientSnapshot {
+    if (this.ipc && this.ipcSnapshot) {
+      return this.ipcSnapshot;
+    }
     return {
       database: {
         schemaVersion: this.database.schemaVersion,
@@ -134,11 +163,18 @@ export class PlaylogClient {
   }
 
   async togglePauseTracking(): Promise<void> {
+    if (this.ipc) {
+      this.applyIpcSnapshot(await this.ipc.togglePauseTracking());
+      return;
+    }
     this.isTrackingPaused = !this.isTrackingPaused;
     await this.tick(Date.now());
   }
 
   async startDemoSession(gameId: string): Promise<void> {
+    if (this.ipc) {
+      return;
+    }
     const game = this.database.games.find((g) => g.id === gameId);
     if (!game) {
       return;
@@ -156,6 +192,9 @@ export class PlaylogClient {
   }
 
   async toggleDemoIdle(): Promise<void> {
+    if (this.ipc) {
+      return;
+    }
     this.isSimulatingIdle = !this.isSimulatingIdle;
     this.adapter.setIdleDuration(
       this.isSimulatingIdle ? this.database.settings.idleThresholdMs + 1_000 : 0,
@@ -164,6 +203,9 @@ export class PlaylogClient {
   }
 
   stopDemoSession(): void {
+    if (this.ipc) {
+      return;
+    }
     this.adapter.stop();
     this.isSimulatingIdle = false;
     const ended = this.engine.flush(Date.now());
@@ -174,13 +216,17 @@ export class PlaylogClient {
   }
 
   async rescanLibrary(): Promise<number> {
+    if (this.ipc) {
+      const result = await this.ipc.rescanLibrary();
+      this.applyIpcSnapshot(result.snapshot);
+      return result.scannedCount;
+    }
     const discovered = await this.scanner.scanInstalledGames();
     const byId = new Map(this.database.games.map((g) => [g.id, g]));
     const nowMs = Date.now();
     for (const item of discovered) {
       const id = `${item.source}:${item.externalId}`;
-      const existing = byId.get(id);
-      if (!existing) {
+      if (!byId.has(id)) {
         byId.set(id, {
           id,
           title: item.title,
@@ -203,7 +249,16 @@ export class PlaylogClient {
     return discovered.length;
   }
 
-  updateGame(gameId: string, patch: Partial<Pick<GameRecord, 'excluded' | 'idleThresholdOverrideMs' | 'notes' | 'tags'>>): void {
+  updateGame(
+    gameId: string,
+    patch: Partial<Pick<GameRecord, 'excluded' | 'idleThresholdOverrideMs' | 'notes' | 'tags'>>,
+  ): void {
+    if (this.ipc) {
+      void this.ipc.updateGame(gameId, patch).then((snap) => {
+        this.applyIpcSnapshot(snap);
+      });
+      return;
+    }
     this.database.games = this.database.games.map((g) =>
       g.id === gameId ? { ...g, ...patch, updatedAtMs: Date.now() } : g,
     );
@@ -212,7 +267,13 @@ export class PlaylogClient {
     this.notify();
   }
 
-  addCustomGame(title: string, executablePath: string): GameRecord {
+  addCustomGame(title: string, executablePath: string): GameRecord | null {
+    if (this.ipc) {
+      void this.ipc.addCustomGame(title, executablePath).then((snap) => {
+        this.applyIpcSnapshot(snap);
+      });
+      return null;
+    }
     const trimmedTitle = title.trim();
     const trimmedExe = executablePath.trim();
     const nowMs = Date.now();
@@ -238,12 +299,24 @@ export class PlaylogClient {
   }
 
   deleteSession(sessionId: string): void {
+    if (this.ipc) {
+      void this.ipc.deleteSession(sessionId).then((snap) => {
+        this.applyIpcSnapshot(snap);
+      });
+      return;
+    }
     this.database.sessions = this.database.sessions.filter((s) => s.id !== sessionId);
     saveToLocalStorage(this.database);
     this.notify();
   }
 
   removeGame(gameId: string): void {
+    if (this.ipc) {
+      void this.ipc.removeGame(gameId).then((snap) => {
+        this.applyIpcSnapshot(snap);
+      });
+      return;
+    }
     this.database.games = this.database.games.filter((g) => g.id !== gameId);
     this.database.sessions = this.database.sessions.filter((s) => s.gameId !== gameId);
     this.engine.setGames(this.database.games);
@@ -252,6 +325,12 @@ export class PlaylogClient {
   }
 
   updateSettings(patch: Partial<AppSettings>): void {
+    if (this.ipc) {
+      void this.ipc.updateSettings(patch).then((snap) => {
+        this.applyIpcSnapshot(snap);
+      });
+      return;
+    }
     this.database.settings = { ...this.database.settings, ...patch };
     this.engine.setSettings(this.database.settings);
     saveToLocalStorage(this.database);
@@ -259,10 +338,17 @@ export class PlaylogClient {
   }
 
   exportData(format: 'json' | 'csv'): string {
-    return format === 'json' ? exportToJson(this.database) : exportToCsv(this.database);
+    const targetDb = this.ipcSnapshot ? this.ipcSnapshot.database : this.database;
+    return format === 'json' ? exportToJson(targetDb) : exportToCsv(targetDb);
   }
 
   clearAllData(): void {
+    if (this.ipc) {
+      void this.ipc.clearAllData().then((snap) => {
+        this.applyIpcSnapshot(snap);
+      });
+      return;
+    }
     this.stopDemoSession();
     this.database = {
       schemaVersion: 1,
@@ -272,6 +358,12 @@ export class PlaylogClient {
     };
     this.engine.setGames([]);
     saveToLocalStorage(this.database);
+    this.notify();
+  }
+
+  private applyIpcSnapshot(ipc: IpcStateSnapshot): void {
+    this.ipcSnapshot = fromIpcSnapshot(ipc);
+    this.database = ipc.database;
     this.notify();
   }
 
