@@ -16,5 +16,11 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["src/main/**/*.ts", "src/shared/**/*.ts"]
+  "include": [
+    "src/main/**/*.ts",
+    "src/shared/**/*.ts",
+    "src/core/**/*.ts",
+    "src/storage/**/*.ts",
+    "src/platform/**/*.ts"
+  ]
 }
