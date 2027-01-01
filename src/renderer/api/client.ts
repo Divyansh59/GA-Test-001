@@ -1,7 +1,8 @@
 import { DEFAULT_SETTINGS, recoverUnclosedSessions, TrackerEngine, type TrackerStatus } from '../../core';
 import { DemoLibraryScanner, DemoTrackerAdapter } from '../../platform/demo/demo-adapter';
+import type { ArtworkScanReport, ArtworkSlot } from '../../shared/artwork-types';
 import type { IpcStateSnapshot, PlaylogApi } from '../../shared/ipc-contracts';
-import type { AppSettings, GameRecord, PlaylogDatabase, SessionRecord } from '../../shared/types';
+import type { AppSettings, GameRecord, GameSource, PlaylogDatabase, SessionRecord } from '../../shared/types';
 import { exportToCsv, exportToJson } from '../../storage/exporters';
 import { buildDemoSeedDatabase } from './demo-seed';
 
@@ -76,6 +77,7 @@ export class PlaylogClient {
   private isTrackingPaused = false;
   private isSimulatingIdle = false;
   private timerId: number | null = null;
+  private autoArtScanStarted = false;
 
   constructor(nowMs: number = Date.now()) {
     this.ipc = window.playlogApi ?? null;
@@ -107,6 +109,15 @@ export class PlaylogClient {
       const bridge = this.ipc;
       void bridge.getState().then((snap) => {
         this.applyIpcSnapshot(snap);
+        if (
+          !this.autoArtScanStarted &&
+          snap.database.games.some((g) => !g.artwork?.assets.cover)
+        ) {
+          this.autoArtScanStarted = true;
+          void bridge.scanAllArtwork(false).then((result) => {
+            this.applyIpcSnapshot(result.snapshot);
+          }).catch(() => undefined);
+        }
       });
       this.timerId = window.setInterval(() => {
         void bridge.getState().then((snap) => {
@@ -359,6 +370,38 @@ export class PlaylogClient {
     this.engine.setGames([]);
     saveToLocalStorage(this.database);
     this.notify();
+  }
+
+  async scanAllArtwork(forceRefresh = false): Promise<ArtworkScanReport | null> {
+    if (!this.ipc) {
+      return null;
+    }
+    const result = await this.ipc.scanAllArtwork(forceRefresh);
+    this.applyIpcSnapshot(result.snapshot);
+    return result.report;
+  }
+
+  async setManualArtworkMatch(
+    gameId: string,
+    overrideSource: GameSource | 'igdb',
+    overrideStoreId: string,
+  ): Promise<ArtworkScanReport | null> {
+    if (!this.ipc) {
+      return null;
+    }
+    const result = await this.ipc.setManualArtworkMatch(gameId, overrideSource, overrideStoreId);
+    this.applyIpcSnapshot(result.snapshot);
+    return result.report;
+  }
+
+  async overrideArtworkSlotFile(gameId: string, slot: ArtworkSlot): Promise<void> {
+    if (!this.ipc) {
+      return;
+    }
+    const updated = await this.ipc.overrideArtworkSlotFile(gameId, slot);
+    if (updated) {
+      this.applyIpcSnapshot(updated);
+    }
   }
 
   private applyIpcSnapshot(ipc: IpcStateSnapshot): void {

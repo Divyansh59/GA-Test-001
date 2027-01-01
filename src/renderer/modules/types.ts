@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type NavRouteId = 'overview' | 'library' | 'sessions' | 'settings';
+export type NavRouteId = 'overview' | 'library' | 'stats' | 'sessions' | 'settings';
 
 /** Declarative descriptor for sidebar navigation routes (scalable extension point). */
 export interface NavModuleDescriptor {

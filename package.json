@@ -18,6 +18,8 @@
     "art:report": "npm run build:main && node scripts/scan-artwork.mjs"
   },
   "dependencies": {
+    "@fontsource/fraunces": "^6.0.4",
+    "@fontsource/instrument-sans": "^6.0.1",
     "@fontsource/inter": "^6.0.3",
     "@fontsource/jetbrains-mono": "^6.0.3",
     "@fontsource/space-grotesk": "^6.0.2",

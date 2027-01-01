@@ -1,49 +1,38 @@
-import coverSample1 from '../assets/cover-sample-1.jpg';
-import coverSample2 from '../assets/cover-sample-2.jpg';
+import type { GameRecord } from '../../shared/types';
+import { getGameToneIndex, getOfficialCoverUrl, getOfficialIconUrl } from '../utils/artwork-display';
 
 interface GameCoverProps {
   gameId: string;
   title: string;
+  game?: GameRecord;
   size?: 'sm' | 'md' | 'lg';
 }
 
-const BUNDLED_COVERS: Readonly<Record<string, string>> = {
-  'steam:1145350': coverSample1,
-  'xbox:forza-horizon-5': coverSample2,
-};
-
-function getMonogram(title: string): string {
-  const words = title.trim().split(/\s+/).filter(Boolean);
-  const first = words[0]?.[0] ?? 'G';
-  const second = words.length > 1 ? (words[1]?.[0] ?? '') : (words[0]?.[1] ?? '');
-  return `${first}${second}`.toUpperCase();
-}
-
-function pickFallbackVariant(seed: string): number {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) % 997;
-  }
-  return hash % 5;
-}
-
-/** Displays bundled cover artwork when available, falling back to a seeded cinematic gradient + monogram. */
-export function GameCover({ gameId, title, size = 'md' }: GameCoverProps) {
-  const artwork = BUNDLED_COVERS[gameId];
+/**
+ * Displays official cached cover art when available, or a quiet archival sleeve with the game icon
+ * and serif monogram. Zero AI-generated art.
+ */
+export function GameCover({ gameId, title, game, size = 'md' }: GameCoverProps) {
+  const coverUrl = game ? getOfficialCoverUrl(game) : null;
+  const iconUrl = game ? getOfficialIconUrl(game) : null;
   const sizeClass = `game-cover game-cover-${size}`;
 
-  if (artwork) {
+  if (coverUrl) {
     return (
       <div className={sizeClass} aria-hidden="true">
-        <img src={artwork} alt="" className="game-cover-img" loading="lazy" />
+        <img src={coverUrl} alt="" className="game-cover-img" loading="lazy" />
       </div>
     );
   }
 
-  const variant = pickFallbackVariant(`${gameId}:${title}`);
+  const tone = getGameToneIndex(gameId);
   return (
-    <div className={`${sizeClass} cover-fallback cover-fallback-${variant}`} aria-hidden="true">
-      <span className="cover-monogram">{getMonogram(title)}</span>
+    <div className={`${sizeClass} sleeve-tone-${tone} cover-archival`} aria-hidden="true">
+      {iconUrl && iconUrl !== coverUrl ? (
+        <img src={iconUrl} alt="" className="cover-archival-icon" loading="lazy" />
+      ) : (
+        <span className="cover-archival-initial">{title.slice(0, 1).toUpperCase() || 'G'}</span>
+      )}
     </div>
   );
 }

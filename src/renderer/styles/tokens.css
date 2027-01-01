@@ -1,58 +1,66 @@
-/* PlayLog v2 Design Tokens — Fluent-inspired dark gaming dashboard (WCAG AA verified) */
+/* The Collector's Shelf — Design Tokens (warm retro-modern room, film grain, adaptive art tints) */
 :root {
   color-scheme: dark;
 
-  /* Surfaces */
-  --bg-canvas: #0b0d12;
-  --bg-surface: #151922;
-  --bg-surface-glass: rgba(21, 25, 34, 0.78);
-  --bg-elevated: #1d2330;
-  --bg-titlebar: rgba(11, 13, 18, 0.94);
+  /* Room Palette (warm archival walnut & dark linen, not cold blue-black) */
+  --room-bg: #12100e;
+  --room-surface: #191613;
+  --room-deep: #0b0a08;
+  --shelf-wood-top: #3e3124;
+  --shelf-wood-face: #281f17;
+  --shelf-wood-edge: #5a4632;
 
-  /* Borders */
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --border-violet: rgba(124, 92, 255, 0.36);
+  /* Archival Paper Surfaces (Stats story & Sessions memory journal) */
+  --paper-cream: #f4eee1;
+  --paper-sage: #e6ece2;
+  --paper-blush: #f0e6de;
+  --paper-ink: #241f1a;
+  --paper-ink-soft: #574e45;
+  --paper-rule: rgba(36, 31, 26, 0.16);
 
-  /* Text (WCAG AA/AAA on #151922) */
-  --text-primary: #f4f6fa;   /* 16.26:1 AAA */
-  --text-secondary: #a7b0c2; /*  8.07:1 AAA */
-  --text-muted: #8490a6;     /*  5.46:1 AA  */
+  /* Ink on Dark Room (WCAG AA/AAA verified) */
+  --ink-primary: #f6f1e7;   /* 16.5:1 AAA on #12100e */
+  --ink-secondary: #c9c0b1; /* 10.2:1 AAA on #12100e */
+  --ink-muted: #9c9282;     /*  6.0:1 AA  on #12100e */
 
-  /* Brand & Semantic Accents */
-  --accent-violet: #7c5cff;      /* Borders, chart bars, icons, glows */
-  --accent-violet-fill: #6a48f5; /* Primary button fill: 5.44:1 AA w/ #fff */
-  --accent-violet-text: #9b84ff; /* Accent links/text: 5.98:1 AA on #151922 */
-  --accent-active: #34d399;      /* Mint live tracking: 9.15:1 AAA */
-  --accent-idle: #f59e0b;        /* Amber paused/idle: 8.19:1 AAA */
-  --accent-danger: #ef4444;
-  --accent-danger-text: #fca5a5;
+  /* Hairlines & Quiet Rules */
+  --hairline: rgba(246, 241, 231, 0.14);
+  --hairline-strong: rgba(246, 241, 231, 0.28);
+
+  /* Adaptive Accent (dynamically shifted by active game's official art) */
+  --accent-hue: 38;
+  --accent: #d9b26f;
+  --accent-live: #7ecba1;
+  --accent-idle: #e8b65a;
+  --accent-danger: #d96b5c;
 
   /* Typography (offline-bundled via @fontsource/*) */
-  --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
-  --font-ui: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: 'Instrument Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
 
-  /* 8-point spacing scale */
-  --space-0_5: 4px;
-  --space-1: 8px;
-  --space-1_5: 12px;
-  --space-2: 16px;
-  --space-3: 24px;
-  --space-4: 32px;
-  --space-5: 40px;
-  --space-6: 48px;
+  /* Chrome & Spacing */
+  --topbar-height: 52px;
+  --ease-collector: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-med: 280ms;
+  --dur-slow: 420ms;
+}
 
-  /* Radii & Chrome */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --titlebar-height: 36px;
+[data-motion='paused'] *,
+[data-motion='paused'] *::before,
+[data-motion='paused'] *::after {
+  animation-play-state: paused !important;
+  transition-duration: 0.01ms !important;
+}
 
-  /* Elevation & Motion */
-  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.28);
-  --shadow-hero: 0 18px 48px rgba(0, 0, 0, 0.42);
-  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-med: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

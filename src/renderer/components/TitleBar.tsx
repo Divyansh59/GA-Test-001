@@ -1,30 +1,37 @@
-import { Copy, Minus, Square, X } from 'lucide-react';
+import { Minus, Square, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { TrackerState } from '../../shared/types';
-import appIcon from '../assets/playlog-icon.png';
+import type { NavModuleDescriptor, NavRouteId } from '../modules/types';
 
 interface TitleBarProps {
   trackerState: TrackerState;
+  navItems: readonly NavModuleDescriptor[];
+  activeRoute: NavRouteId;
+  onNavigate: (route: NavRouteId) => void;
+  hasActiveGame: boolean;
 }
 
-/** Custom frameless Fluent-inspired title bar replacing the default Electron menu bar. */
-export function TitleBar({ trackerState }: TitleBarProps) {
-  const [isMaximized, setIsMaximized] = useState(false);
+/**
+ * Quiet, frameless top navigation bar for The Collector's Shelf.
+ * Floats cleanly above edge-to-edge hero art with drag region and minimal window controls.
+ */
+export function TitleBar({
+  trackerState,
+  navItems,
+  activeRoute,
+  onNavigate,
+  hasActiveGame,
+}: TitleBarProps) {
   const bridge = window.playlogApi;
+  const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
     if (!bridge) {
       return;
     }
-    let cancelled = false;
     void bridge.isWindowMaximized().then((maximized) => {
-      if (!cancelled) {
-        setIsMaximized(maximized);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+      setIsMaximized(maximized);
+    }).catch(() => undefined);
   }, [bridge]);
 
   const statusTone =
@@ -33,52 +40,74 @@ export function TitleBar({ trackerState }: TitleBarProps) {
       : trackerState === 'stopped'
         ? 'stopped'
         : 'idle';
-  const statusText =
+
+  const statusLabel =
     trackerState === 'active'
       ? 'Live'
-      : trackerState === 'stopped'
-        ? 'Idle'
-        : 'Paused';
+      : trackerState === 'idle-paused' || trackerState === 'manual-paused' || trackerState === 'focus-lost-grace'
+        ? 'Paused'
+        : 'Quiet';
 
   return (
-    <header className="titlebar" data-testid="custom-titlebar">
-      <div className="titlebar-brand">
-        <img src={appIcon} alt="" className="titlebar-icon" width={18} height={18} />
-        <span className="titlebar-name">PlayLog</span>
-        <span className="titlebar-sep" aria-hidden="true">
-          •
-        </span>
-        <span className="titlebar-caption">Active Playtime Tracker</span>
+    <header className="collector-topbar" data-testid="custom-titlebar">
+      <div className="topbar-left">
+        <button
+          type="button"
+          className="wordmark-btn"
+          onClick={() => {
+            onNavigate('overview');
+          }}
+          aria-label="PlayLog home"
+        >
+          <span className="wordmark-text">PlayLog</span>
+        </button>
+
+        <nav className="topbar-nav" aria-label="Primary navigation">
+          {navItems.map((item) => {
+            const isActive = activeRoute === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                id={`nav-${item.id}`}
+                data-testid={`nav-${item.id}`}
+                className={`topbar-link${isActive ? ' topbar-link-active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => {
+                  onNavigate(item.id);
+                }}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
-      <div className="titlebar-controls">
+      <div className="topbar-right">
         <span
-          className={`titlebar-status titlebar-status-${statusTone}`}
+          className={`topbar-status topbar-status-${statusTone}`}
           data-testid="titlebar-status-pill"
         >
-          <span className={`status-dot status-dot-${statusTone}`} aria-hidden="true" />
-          <span>{statusText}</span>
+          <span className={`live-dot live-dot-${statusTone}`} aria-hidden="true" />
+          <span>{hasActiveGame && trackerState === 'active' ? 'Playing' : statusLabel}</span>
         </span>
 
         {bridge ? (
-          <div className="win-controls" role="group" aria-label="Window controls">
+          <div className="window-controls" role="group" aria-label="Window controls">
             <button
               type="button"
-              id="win-minimize-btn"
-              data-testid="win-minimize-btn"
-              className="win-btn"
+              className="win-control-btn"
               aria-label="Minimize window"
               onClick={() => {
                 void bridge.minimizeWindow();
               }}
             >
-              <Minus size={14} strokeWidth={1.75} aria-hidden="true" />
+              <Minus size={13} strokeWidth={1.8} />
             </button>
             <button
               type="button"
-              id="win-maximize-btn"
-              data-testid="win-maximize-btn"
-              className="win-btn"
+              className="win-control-btn"
               aria-label={isMaximized ? 'Restore window' : 'Maximize window'}
               onClick={() => {
                 void bridge.toggleMaximizeWindow().then((next) => {
@@ -86,23 +115,17 @@ export function TitleBar({ trackerState }: TitleBarProps) {
                 });
               }}
             >
-              {isMaximized ? (
-                <Copy size={12} strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Square size={12} strokeWidth={1.75} aria-hidden="true" />
-              )}
+              <Square size={11} strokeWidth={1.8} />
             </button>
             <button
               type="button"
-              id="win-close-btn"
-              data-testid="win-close-btn"
-              className="win-btn win-btn-close"
+              className="win-control-btn win-control-close"
               aria-label="Close window"
               onClick={() => {
                 void bridge.closeWindow();
               }}
             >
-              <X size={14} strokeWidth={1.75} aria-hidden="true" />
+              <X size={13} strokeWidth={1.8} />
             </button>
           </div>
         ) : null}
