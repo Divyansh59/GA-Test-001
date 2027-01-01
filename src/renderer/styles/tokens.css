@@ -1,0 +1,41 @@
+/* Playlog Design Tokens — obsidian/slate neutral palette, calm active/idle accents */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-canvas: #0e1013;
+  --bg-surface: #15181e;
+  --bg-elevated: #1c2028;
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+
+  /* Text */
+  --text-primary: #f2f4f7;
+  --text-secondary: #98a2b3;
+  --text-muted: #667085;
+
+  /* Semantic accents */
+  --accent-active: #34d399;
+  --accent-idle: #f59e0b;
+  --accent-danger: #ef4444;
+
+  /* Typography */
+  --font-ui: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+
+  /* Radii & Spacing */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+}
