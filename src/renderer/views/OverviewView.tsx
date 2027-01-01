@@ -1,10 +1,14 @@
+import { Activity, CalendarDays, Gamepad2, Pause, Play, Square } from 'lucide-react';
 import { useMemo } from 'react';
 import { computePlaytimeSummary, formatDateKey, getLocalUtcOffsetMinutes } from '../../core';
 import type { PlaylogClientSnapshot } from '../api/client';
+import heroBackdrop from '../assets/hero-backdrop.jpg';
 import { BarChart, type BarChartDatum } from '../components/BarChart';
 import { Duration } from '../components/Duration';
 import { EmptyState } from '../components/EmptyState';
-import { formatRelativeTime, formatSourceLabel } from '../utils/format';
+import { GameCover } from '../components/GameCover';
+import { PlatformBadge } from '../components/PlatformBadge';
+import { formatRelativeTime } from '../utils/format';
 import { aggregateByGame, mergeSessions } from '../utils/sessions';
 
 const MS_DAY = 86_400_000;
@@ -78,11 +82,14 @@ export function OverviewView({
       };
     });
     items.sort((a, b) => (b.lastPlayedMs ?? 0) - (a.lastPlayedMs ?? 0));
-    return items.slice(0, 5);
+    return items.slice(0, 4);
   }, [database.games, allSessions]);
 
   const activeGame = tracker.activeGame;
   const activeSession = tracker.activeSession;
+  const featuredGame = activeGame ?? recentGames[0]?.game ?? null;
+  const featuredStats = featuredGame ? aggregateByGame(allSessions).get(featuredGame.id) : undefined;
+
   const stateLabel =
     tracker.state === 'active'
       ? 'Tracking active play'
@@ -97,18 +104,18 @@ export function OverviewView({
   const stateTone =
     tracker.state === 'active'
       ? 'active'
-      : tracker.state === 'idle-paused' ||
-          tracker.state === 'manual-paused' ||
-          tracker.state === 'focus-lost-grace'
-        ? 'idle'
-        : 'stopped';
+      : tracker.state === 'stopped'
+        ? 'stopped'
+        : 'idle';
 
   return (
     <div className="view-stack" data-testid="overview-view">
       <header className="view-header">
         <div>
           <h1 className="view-title">Overview</h1>
-          <p className="view-subtitle">Active playtime only — idle and away periods excluded.</p>
+          <p className="view-subtitle">
+            Active gameplay only — idle &amp; alt-tab time excluded automatically.
+          </p>
         </div>
         <button
           type="button"
@@ -117,141 +124,232 @@ export function OverviewView({
           className="btn btn-secondary"
           onClick={onTogglePause}
         >
-          {isTrackingPaused ? 'Resume tracking' : 'Pause tracking'}
+          {isTrackingPaused ? (
+            <>
+              <Play size={14} aria-hidden="true" />
+              <span>Resume tracking</span>
+            </>
+          ) : (
+            <>
+              <Pause size={14} aria-hidden="true" />
+              <span>Pause tracking</span>
+            </>
+          )}
         </button>
       </header>
 
-      <section className="spotlight surface" aria-label="Now playing" data-testid="spotlight-card">
-        {activeGame && activeSession ? (
-          <div className="spotlight-content">
-            <div className="spotlight-meta">
-              <div className="status-row">
-                <span className={`status-dot status-dot-${stateTone}`} aria-hidden="true" />
-                <span className="status-text" data-testid="tracker-state-label">
-                  {stateLabel}
-                </span>
-                <span className="source-tag">{formatSourceLabel(activeGame.source)}</span>
-              </div>
-              <h2 className="spotlight-game-title">{activeGame.title}</h2>
-              <p className="spotlight-sub">
-                Idle excluded: <Duration ms={activeSession.idleExcludedMs} />
-              </p>
-            </div>
+      <section className="bento-top" aria-label="Now playing and summary">
+        <article className="hero-card" data-testid="spotlight-card">
+          <img src={heroBackdrop} alt="" className="hero-bg-img" aria-hidden="true" />
+          <div className="hero-bg-scrim" aria-hidden="true" />
 
-            <div className="spotlight-right">
-              <div className="spotlight-timer" data-testid="live-session-timer">
-                <Duration ms={activeSession.activeMs} mode="clock" />
+          {activeGame && activeSession ? (
+            <>
+              <div className="hero-main">
+                <div className="hero-identity">
+                  <GameCover gameId={activeGame.id} title={activeGame.title} size="lg" />
+                  <div className="hero-meta">
+                    <div className="hero-badges">
+                      <span className={`state-pill state-pill-${stateTone}`}>
+                        <span className={`status-dot status-dot-${stateTone}`} aria-hidden="true" />
+                        <span data-testid="tracker-state-label">{stateLabel}</span>
+                      </span>
+                      <PlatformBadge source={activeGame.source} />
+                    </div>
+                    <h2 className="hero-game-title">{activeGame.title}</h2>
+                    <p className="hero-sub">
+                      Idle excluded: <strong className="hero-strong"><Duration ms={activeSession.idleExcludedMs} /></strong>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="hero-timer-block">
+                  <span className="hero-timer-label">Active session</span>
+                  <div className="hero-timer" data-testid="live-session-timer">
+                    <Duration ms={activeSession.activeMs} mode="clock" />
+                  </div>
+                </div>
               </div>
-              {adapterMode === 'demo' ? (
-                <div className="demo-inline-actions">
+
+              <div className="hero-footer">
+                <div className="hero-stats-inline">
+                  <span>
+                    Today <strong className="tabular"><Duration ms={summary.activeTodayMs} /></strong>
+                  </span>
+                  <span>
+                    Game total{' '}
+                    <strong className="tabular">
+                      <Duration ms={featuredStats?.activeMs ?? activeSession.activeMs} />
+                    </strong>
+                  </span>
+                </div>
+
+                <div className="hero-actions">
+                  {adapterMode === 'demo' ? (
+                    <>
+                      <button
+                        type="button"
+                        data-testid="demo-toggle-idle-btn"
+                        className="btn btn-glass btn-sm"
+                        onClick={onToggleDemoIdle}
+                      >
+                        {isSimulatingIdle ? 'Return active' : 'Simulate idle'}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="demo-stop-btn"
+                        className="btn btn-glass btn-sm"
+                        onClick={onStopDemo}
+                      >
+                        <Square size={12} aria-hidden="true" />
+                        <span>End session</span>
+                      </button>
+                    </>
+                  ) : null}
                   <button
                     type="button"
-                    data-testid="demo-toggle-idle-btn"
-                    className="btn btn-ghost btn-sm"
-                    onClick={onToggleDemoIdle}
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      onSelectGame(activeGame.id);
+                    }}
                   >
-                    {isSimulatingIdle ? 'Return active' : 'Simulate idle'}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="demo-stop-btn"
-                    className="btn btn-ghost btn-sm"
-                    onClick={onStopDemo}
-                  >
-                    End session
+                    Open details
                   </button>
                 </div>
-              ) : null}
-            </div>
-          </div>
-        ) : (
-          <div className="spotlight-empty">
-            <div>
-              <div className="status-row">
-                <span className={`status-dot status-dot-${stateTone}`} aria-hidden="true" />
-                <span className="status-text" data-testid="tracker-state-label">
-                  {stateLabel}
-                </span>
               </div>
-              <h2 className="spotlight-game-title">Ready to track</h2>
-              <p className="spotlight-sub">
-                Launch any installed game to start counting active playtime automatically.
-              </p>
+            </>
+          ) : (
+            <>
+              <div className="hero-main">
+                <div className="hero-identity">
+                  {featuredGame ? (
+                    <GameCover gameId={featuredGame.id} title={featuredGame.title} size="lg" />
+                  ) : null}
+                  <div className="hero-meta">
+                    <div className="hero-badges">
+                      <span className={`state-pill state-pill-${stateTone}`}>
+                        <span className={`status-dot status-dot-${stateTone}`} aria-hidden="true" />
+                        <span data-testid="tracker-state-label">{stateLabel}</span>
+                      </span>
+                      {featuredGame ? <PlatformBadge source={featuredGame.source} /> : null}
+                    </div>
+                    <h2 className="hero-game-title">
+                      {featuredGame ? featuredGame.title : 'Ready to track'}
+                    </h2>
+                    <p className="hero-sub">
+                      Launch any installed game to start tracking active playtime automatically.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="hero-footer">
+                <div className="hero-stats-inline">
+                  {featuredGame ? (
+                    <span>
+                      Total logged{' '}
+                      <strong className="tabular">
+                        <Duration ms={featuredStats?.activeMs ?? 0} />
+                      </strong>
+                    </span>
+                  ) : (
+                    <span>No games discovered yet</span>
+                  )}
+                </div>
+
+                <div className="hero-actions">
+                  {adapterMode === 'demo' && database.games[0] ? (
+                    <button
+                      type="button"
+                      data-testid="demo-start-btn"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => {
+                        const first = database.games[0];
+                        if (first) {
+                          onQuickStartDemo(first.id);
+                        }
+                      }}
+                    >
+                      <Play size={12} aria-hidden="true" />
+                      <span>Simulate {database.games[0].title}</span>
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    data-testid="overview-open-library-btn"
+                    className="btn btn-glass btn-sm"
+                    onClick={onOpenLibrary}
+                  >
+                    Browse library
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </article>
+
+        <div className="bento-kpis">
+          <div className="kpi-card bento-card">
+            <div>
+              <span className="kpi-label">Active today</span>
+              <span className="kpi-value" data-testid="metric-active-today">
+                <Duration ms={summary.activeTodayMs} />
+              </span>
             </div>
-            <div className="spotlight-actions">
-              {adapterMode === 'demo' && database.games[0] ? (
-                <button
-                  type="button"
-                  data-testid="demo-start-btn"
-                  className="btn btn-primary"
-                  onClick={() => {
-                    const first = database.games[0];
-                    if (first) {
-                      onQuickStartDemo(first.id);
-                    }
-                  }}
-                >
-                  Simulate {database.games[0].title}
-                </button>
-              ) : null}
-              <button
-                type="button"
-                data-testid="overview-open-library-btn"
-                className="btn btn-secondary"
-                onClick={onOpenLibrary}
-              >
-                Browse library
-              </button>
-            </div>
+            <span className="kpi-icon kpi-icon-mint" aria-hidden="true">
+              <Activity size={18} strokeWidth={2} />
+            </span>
           </div>
-        )}
-      </section>
 
-      <section className="metrics-strip" aria-label="Playtime summary">
-        <div className="metric-card surface">
-          <span className="metric-label">Active today</span>
-          <span className="metric-value" data-testid="metric-active-today">
-            <Duration ms={summary.activeTodayMs} />
-          </span>
-        </div>
-        <div className="metric-card surface">
-          <span className="metric-label">Last 7 days</span>
-          <span className="metric-value" data-testid="metric-active-week">
-            <Duration ms={summary.activeWeekMs} />
-          </span>
-        </div>
-        <div className="metric-card surface">
-          <span className="metric-label">Sessions today</span>
-          <span className="metric-value tabular" data-testid="metric-sessions-today">
-            {summary.sessionsToday}
-          </span>
-        </div>
-        <div className="metric-card surface">
-          <span className="metric-label">Games tracked</span>
-          <span className="metric-value tabular" data-testid="metric-games-tracked">
-            {database.games.length}
-          </span>
+          <div className="kpi-card bento-card">
+            <div>
+              <span className="kpi-label">Last 7 days</span>
+              <span className="kpi-value" data-testid="metric-active-week">
+                <Duration ms={summary.activeWeekMs} />
+              </span>
+            </div>
+            <span className="kpi-icon kpi-icon-violet" aria-hidden="true">
+              <CalendarDays size={18} strokeWidth={2} />
+            </span>
+          </div>
+
+          <div className="kpi-card bento-card">
+            <div>
+              <span className="kpi-label">Games tracked</span>
+              <span className="kpi-value tabular" data-testid="metric-games-tracked">
+                {database.games.length}
+              </span>
+            </div>
+            <span className="kpi-icon kpi-icon-neutral" aria-hidden="true">
+              <Gamepad2 size={18} strokeWidth={2} />
+            </span>
+          </div>
         </div>
       </section>
 
-      <section className="overview-grid">
-        <div className="surface section-panel">
+      <section className="bento-bottom">
+        <div className="bento-card section-panel">
           <div className="panel-header">
-            <h2 className="panel-title">7-day activity</h2>
-            <span className="panel-meta">Active time</span>
+            <div>
+              <h2 className="panel-title">Last 7 days</h2>
+              <span className="panel-meta">Daily active playtime</span>
+            </div>
+            <span className="chip-static">Active only</span>
           </div>
           <BarChart
             data={chartData}
             testId="overview-7day-chart"
             ariaLabel="Active playtime over the last 7 days"
+            emptyActionLabel="Browse library"
+            onEmptyAction={onOpenLibrary}
           />
         </div>
 
-        <div className="surface section-panel">
+        <div className="bento-card section-panel">
           <div className="panel-header">
             <h2 className="panel-title">Recently played</h2>
             <button type="button" className="btn-link" onClick={onOpenLibrary}>
-              View all
+              View library
             </button>
           </div>
           {recentGames.length === 0 ? (
@@ -275,11 +373,14 @@ export function OverviewView({
                     }}
                   >
                     <div className="recent-row-left">
-                      <span className="recent-title">{game.title}</span>
-                      <span className="recent-meta">
-                        <span className="source-tag">{formatSourceLabel(game.source)}</span>
-                        <span>{formatRelativeTime(lastPlayedMs, nowMs)}</span>
-                      </span>
+                      <GameCover gameId={game.id} title={game.title} size="sm" />
+                      <div className="recent-text">
+                        <span className="recent-title">{game.title}</span>
+                        <span className="recent-meta">
+                          <PlatformBadge source={game.source} compact />
+                          <span>{formatRelativeTime(lastPlayedMs, nowMs)}</span>
+                        </span>
+                      </div>
                     </div>
                     <span className="recent-duration">
                       <Duration ms={activeMs} />

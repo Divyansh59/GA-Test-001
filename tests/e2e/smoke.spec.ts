@@ -17,9 +17,12 @@ test('E2E-01: Overview renders cleanly with zero runtime errors', async ({ page 
 
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
   await expect(page.getByTestId('app-shell')).toBeVisible();
+  await expect(page.getByTestId('custom-titlebar')).toBeVisible();
+  await expect(page.getByTestId('titlebar-status-pill')).toBeVisible();
   await expect(page.getByTestId('runtime-status')).toBeVisible();
   await expect(page.getByTestId('spotlight-card')).toBeVisible();
   await expect(page.getByTestId('overview-7day-chart')).toBeVisible();
+  await expect(page.getByTestId('overview-7day-chart')).toContainText('Today');
   await expect(page.getByTestId('recent-games-list')).toBeVisible();
 
   expect(consoleErrors).toEqual([]);

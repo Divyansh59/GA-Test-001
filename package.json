@@ -17,6 +17,10 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource/inter": "^6.0.3",
+    "@fontsource/jetbrains-mono": "^6.0.3",
+    "@fontsource/space-grotesk": "^6.0.2",
+    "lucide-react": "^1.98.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

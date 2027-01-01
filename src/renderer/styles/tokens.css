@@ -1,41 +1,58 @@
-/* Playlog Design Tokens — obsidian/slate neutral palette, calm active/idle accents */
+/* PlayLog v2 Design Tokens — Fluent-inspired dark gaming dashboard (WCAG AA verified) */
 :root {
   color-scheme: dark;
 
   /* Surfaces */
-  --bg-canvas: #0e1013;
-  --bg-surface: #15181e;
-  --bg-elevated: #1c2028;
+  --bg-canvas: #0b0d12;
+  --bg-surface: #151922;
+  --bg-surface-glass: rgba(21, 25, 34, 0.78);
+  --bg-elevated: #1d2330;
+  --bg-titlebar: rgba(11, 13, 18, 0.94);
 
   /* Borders */
   --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-violet: rgba(124, 92, 255, 0.36);
 
-  /* Text */
-  --text-primary: #f2f4f7;
-  --text-secondary: #98a2b3;
-  --text-muted: #667085;
+  /* Text (WCAG AA/AAA on #151922) */
+  --text-primary: #f4f6fa;   /* 16.26:1 AAA */
+  --text-secondary: #a7b0c2; /*  8.07:1 AAA */
+  --text-muted: #8490a6;     /*  5.46:1 AA  */
 
-  /* Semantic accents */
-  --accent-active: #34d399;
-  --accent-idle: #f59e0b;
+  /* Brand & Semantic Accents */
+  --accent-violet: #7c5cff;      /* Borders, chart bars, icons, glows */
+  --accent-violet-fill: #6a48f5; /* Primary button fill: 5.44:1 AA w/ #fff */
+  --accent-violet-text: #9b84ff; /* Accent links/text: 5.98:1 AA on #151922 */
+  --accent-active: #34d399;      /* Mint live tracking: 9.15:1 AAA */
+  --accent-idle: #f59e0b;        /* Amber paused/idle: 8.19:1 AAA */
   --accent-danger: #ef4444;
+  --accent-danger-text: #fca5a5;
 
-  /* Typography */
+  /* Typography (offline-bundled via @fontsource/*) */
+  --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
   --font-ui: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
 
-  /* Radii & Spacing */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-  --space-8: 32px;
+  /* 8-point spacing scale */
+  --space-0_5: 4px;
+  --space-1: 8px;
+  --space-1_5: 12px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
 
-  /* Transitions */
-  --transition-fast: 150ms ease;
+  /* Radii & Chrome */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --titlebar-height: 36px;
+
+  /* Elevation & Motion */
+  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.28);
+  --shadow-hero: 0 18px 48px rgba(0, 0, 0, 0.42);
+  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-med: 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
