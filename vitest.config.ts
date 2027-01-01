@@ -16,6 +16,12 @@ export default defineConfig({
           branches: 85,
           statements: 85,
         },
+        'src/storage/**/*.ts': {
+          lines: 80,
+          functions: 80,
+          branches: 80,
+          statements: 80,
+        },
       },
     },
   },
