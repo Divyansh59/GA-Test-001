@@ -89,6 +89,34 @@ describe('IPC contracts and validators', () => {
       toggleMaximizeWindow: vi.fn(() => true),
       closeWindow: vi.fn(),
       isWindowMaximized: vi.fn(() => false),
+      scanAllArtwork: vi.fn(() =>
+        Promise.resolve({
+          report: {
+            generatedAtMs: 0,
+            totalGames: 0,
+            completeCount: 0,
+            partialCount: 0,
+            missingCount: 0,
+            games: [],
+          },
+          snapshot: snap,
+        }),
+      ),
+      getArtworkReport: vi.fn(() => Promise.resolve(null)),
+      setManualArtworkMatch: vi.fn(() =>
+        Promise.resolve({
+          report: {
+            generatedAtMs: 0,
+            totalGames: 0,
+            completeCount: 0,
+            partialCount: 0,
+            missingCount: 0,
+            games: [],
+          },
+          snapshot: snap,
+        }),
+      ),
+      overrideArtworkSlotFile: vi.fn(() => Promise.resolve(snap)),
     };
 
     registerIpcHandlers(fakeIpcMain, deps);
@@ -102,6 +130,13 @@ describe('IPC contracts and validators', () => {
     expect(() => handlers.get(IPC_CHANNELS.GAME_UPDATE)?.({}, 'g1', { excluded: 'yes' })).toThrow(TypeError);
     expect(() => handlers.get(IPC_CHANNELS.SETTINGS_UPDATE)?.({}, { adapterMode: 'shell' })).toThrow(TypeError);
     expect(() => handlers.get(IPC_CHANNELS.DATA_EXPORT)?.({}, 'xml')).toThrow(TypeError);
+    expect(() => handlers.get(IPC_CHANNELS.ARTWORK_SCAN_ALL)?.({}, 'yes')).toThrow(TypeError);
+    expect(() =>
+      handlers.get(IPC_CHANNELS.ARTWORK_SET_MANUAL_MATCH)?.({}, 'g1', 'malicious', '123'),
+    ).toThrow(TypeError);
+    expect(() => handlers.get(IPC_CHANNELS.ARTWORK_OVERRIDE_LOCAL_FILE)?.({}, 'g1', 'banner')).toThrow(
+      TypeError,
+    );
 
     await handlers.get(IPC_CHANNELS.GAME_UPDATE)?.({}, 'g1', {
       idleThresholdOverrideMs: null,
@@ -109,6 +144,11 @@ describe('IPC contracts and validators', () => {
       tags: ['rpg'],
     });
     await handlers.get(IPC_CHANNELS.SETTINGS_UPDATE)?.({}, { idleThresholdMs: 120_000, adapterMode: 'auto' });
+    await handlers.get(IPC_CHANNELS.ARTWORK_SCAN_ALL)?.({}, true);
+    await handlers.get(IPC_CHANNELS.ARTWORK_SET_MANUAL_MATCH)?.({}, 'g1', 'steam', '1145350');
+    await handlers.get(IPC_CHANNELS.ARTWORK_OVERRIDE_LOCAL_FILE)?.({}, 'g1', 'cover');
+    expect(deps.setManualArtworkMatch).toHaveBeenCalledWith('g1', 'steam', '1145350');
+    expect(deps.overrideArtworkSlotFile).toHaveBeenCalledWith('g1', 'cover');
     expect(await handlers.get(IPC_CHANNELS.DATA_EXPORT)?.({}, 'json')).toBe('{}');
   });
 });

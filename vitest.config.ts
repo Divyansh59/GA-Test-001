@@ -7,7 +7,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],
-      include: ['src/shared/**/*.ts', 'src/core/**/*.ts', 'src/storage/**/*.ts', 'src/platform/windows/*-parser.ts'],
+      include: [
+        'src/shared/**/*.ts',
+        'src/core/**/*.ts',
+        'src/storage/**/*.ts',
+        'src/platform/windows/*-parser.ts',
+        'src/platform/artwork/**/*.ts',
+      ],
       exclude: ['src/**/*.d.ts', 'src/**/index.ts'],
       thresholds: {
         'src/core/**/*.ts': {
@@ -27,6 +33,12 @@ export default defineConfig({
           functions: 85,
           branches: 80,
           statements: 85,
+        },
+        'src/platform/artwork/**/*.ts': {
+          lines: 75,
+          functions: 75,
+          branches: 65,
+          statements: 75,
         },
       },
     },

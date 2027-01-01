@@ -1,3 +1,5 @@
+import type { GameArtworkRecord } from './artwork-types';
+
 /** Supported game installation sources. */
 export type GameSource = 'steam' | 'epic' | 'gog' | 'xbox' | 'custom';
 
@@ -40,6 +42,7 @@ export interface GameRecord {
   idleThresholdOverrideMs: number | null;
   notes: string;
   tags: string[];
+  artwork?: GameArtworkRecord;
   createdAtMs: number;
   updatedAtMs: number;
 }

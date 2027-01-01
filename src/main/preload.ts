@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { ArtworkScanReport, ArtworkSlot } from '../shared/artwork-types';
 import type { GameUpdateIpcPatch, IpcStateSnapshot, PlaylogApi } from '../shared/ipc-contracts';
-import type { AppInfo, AppSettings } from '../shared/types';
+import type { AppInfo, AppSettings, GameSource } from '../shared/types';
 
 /**
  * HUMAN-ONLY ZONE: Electron sandboxed preload bridge.
@@ -41,6 +42,29 @@ const api: PlaylogApi = {
   closeWindow: (): Promise<void> => ipcRenderer.invoke('playlog:window:close') as Promise<void>,
   isWindowMaximized: (): Promise<boolean> =>
     ipcRenderer.invoke('playlog:window:is-maximized') as Promise<boolean>,
+  scanAllArtwork: (
+    forceRefresh?: boolean,
+  ): Promise<{ report: ArtworkScanReport; snapshot: IpcStateSnapshot }> =>
+    ipcRenderer.invoke('playlog:artwork:scan-all', forceRefresh) as Promise<{
+      report: ArtworkScanReport;
+      snapshot: IpcStateSnapshot;
+    }>,
+  getArtworkReport: (): Promise<ArtworkScanReport | null> =>
+    ipcRenderer.invoke('playlog:artwork:get-report') as Promise<ArtworkScanReport | null>,
+  setManualArtworkMatch: (
+    gameId: string,
+    overrideSource: GameSource | 'igdb',
+    overrideStoreId: string,
+  ): Promise<{ report: ArtworkScanReport; snapshot: IpcStateSnapshot }> =>
+    ipcRenderer.invoke('playlog:artwork:set-manual-match', gameId, overrideSource, overrideStoreId) as Promise<{
+      report: ArtworkScanReport;
+      snapshot: IpcStateSnapshot;
+    }>,
+  overrideArtworkSlotFile: (
+    gameId: string,
+    slot: ArtworkSlot,
+  ): Promise<IpcStateSnapshot | null> =>
+    ipcRenderer.invoke('playlog:artwork:override-local-file', gameId, slot) as Promise<IpcStateSnapshot | null>,
 };
 
 contextBridge.exposeInMainWorld('playlogApi', api);

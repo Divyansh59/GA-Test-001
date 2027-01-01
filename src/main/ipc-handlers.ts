@@ -7,7 +7,17 @@ import {
   type GameUpdateIpcPatch,
   type IpcStateSnapshot,
 } from '../shared/ipc-contracts';
-import type { AppInfo, AppSettings } from '../shared/types';
+import { ARTWORK_SLOTS, type ArtworkScanReport, type ArtworkSlot } from '../shared/artwork-types';
+import type { AppInfo, AppSettings, GameSource } from '../shared/types';
+
+const ALLOWED_OVERRIDE_SOURCES: ReadonlySet<string> = new Set([
+  'steam',
+  'epic',
+  'gog',
+  'xbox',
+  'custom',
+  'igdb',
+]);
 
 export interface IpcHandlerDeps {
   getAppInfo: () => AppInfo;
@@ -25,6 +35,14 @@ export interface IpcHandlerDeps {
   toggleMaximizeWindow: () => boolean;
   closeWindow: () => void;
   isWindowMaximized: () => boolean;
+  scanAllArtwork: (forceRefresh?: boolean) => Promise<{ report: ArtworkScanReport; snapshot: IpcStateSnapshot }>;
+  getArtworkReport: () => Promise<ArtworkScanReport | null>;
+  setManualArtworkMatch: (
+    gameId: string,
+    overrideSource: GameSource | 'igdb',
+    overrideStoreId: string,
+  ) => Promise<{ report: ArtworkScanReport; snapshot: IpcStateSnapshot }>;
+  overrideArtworkSlotFile: (gameId: string, slot: ArtworkSlot) => Promise<IpcStateSnapshot | null>;
 }
 
 function validateGameUpdatePatch(raw: unknown): GameUpdateIpcPatch {
@@ -151,4 +169,36 @@ export function registerIpcHandlers(ipcMain: IpcMain, deps: IpcHandlerDeps): voi
     deps.closeWindow();
   });
   ipcMain.handle(IPC_CHANNELS.WINDOW_IS_MAXIMIZED, () => deps.isWindowMaximized());
+  ipcMain.handle(IPC_CHANNELS.ARTWORK_SCAN_ALL, (_event, forceRefresh: unknown) => {
+    if (forceRefresh !== undefined && typeof forceRefresh !== 'boolean') {
+      throw new TypeError('forceRefresh must be a boolean');
+    }
+    return deps.scanAllArtwork(forceRefresh);
+  });
+  ipcMain.handle(IPC_CHANNELS.ARTWORK_GET_REPORT, () => deps.getArtworkReport());
+  ipcMain.handle(
+    IPC_CHANNELS.ARTWORK_SET_MANUAL_MATCH,
+    (_event, gameId: unknown, overrideSource: unknown, overrideStoreId: unknown) => {
+      if (typeof overrideSource !== 'string' || !ALLOWED_OVERRIDE_SOURCES.has(overrideSource)) {
+        throw new TypeError('overrideSource must be a supported game source or "igdb"');
+      }
+      return deps.setManualArtworkMatch(
+        assertBoundedString(gameId, 200, 'gameId'),
+        overrideSource as GameSource | 'igdb',
+        assertBoundedString(overrideStoreId, 120, 'overrideStoreId'),
+      );
+    },
+  );
+  ipcMain.handle(
+    IPC_CHANNELS.ARTWORK_OVERRIDE_LOCAL_FILE,
+    (_event, gameId: unknown, slot: unknown) => {
+      if (typeof slot !== 'string' || !(ARTWORK_SLOTS as readonly string[]).includes(slot)) {
+        throw new TypeError('slot must be one of cover, hero, logo, or icon');
+      }
+      return deps.overrideArtworkSlotFile(
+        assertBoundedString(gameId, 200, 'gameId'),
+        slot as ArtworkSlot,
+      );
+    },
+  );
 }
