@@ -1,6 +1,31 @@
 import { isPlainObject } from '../../shared/ipc-contracts';
 import type { DiscoveredGame } from '../../shared/types';
 
+const NON_GAME_EPIC_CATEGORIES = new Set<string>([
+  'engines',
+  'plugins',
+  'assets',
+  'dlc',
+  'addons',
+  'tools',
+  'mods',
+  'editors',
+  'samples',
+  'soundtrack',
+  'artbook',
+]);
+
+const NON_GAME_EPIC_TITLE_PATTERNS = [
+  /^unreal engine\b/i,
+  /^quixel bridge\b/i,
+  /^twinmotion\b/i,
+  /^realitycapture\b/i,
+  /^epic online services\b/i,
+  /\bsoundtrack$/i,
+  /\bartbook$/i,
+  /\b(mod kit|modkit|dedicated server|editor)$/i,
+];
+
 function readNonEmptyString(obj: Record<string, unknown>, key: string): string | null {
   const value = obj[key];
   if (typeof value !== 'string') {
@@ -8,6 +33,19 @@ function readNonEmptyString(obj: Record<string, unknown>, key: string): string |
   }
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function isNonGameEpicCategory(rawCategories: unknown): boolean {
+  if (!Array.isArray(rawCategories) || rawCategories.length === 0) {
+    return false;
+  }
+  const normalized = rawCategories
+    .filter((entry): entry is string => typeof entry === 'string')
+    .map((entry) => entry.trim().toLowerCase());
+  if (normalized.length === 0 || normalized.includes('games')) {
+    return false;
+  }
+  return normalized.some((category) => NON_GAME_EPIC_CATEGORIES.has(category));
 }
 
 function joinWinPath(base: string, relativeExe: string): string {
@@ -18,7 +56,8 @@ function joinWinPath(base: string, relativeExe: string): string {
 
 /**
  * Pure parser turning an Epic Games `.item` JSON manifest into a `DiscoveredGame` (AC-10).
- * Skips malformed JSON, incomplete installs, and entries missing required fields.
+ * Skips malformed JSON, incomplete/non-executable installs, DLC add-ons, engines/tools,
+ * and entries missing required fields.
  */
 export function parseEpicManifest(jsonText: string): DiscoveredGame | null {
   let parsed: unknown;
@@ -30,7 +69,7 @@ export function parseEpicManifest(jsonText: string): DiscoveredGame | null {
   if (!isPlainObject(parsed)) {
     return null;
   }
-  if (parsed['bIsIncompleteInstall'] === true) {
+  if (parsed['bIsIncompleteInstall'] === true || parsed['bIsExecutable'] === false) {
     return null;
   }
 
@@ -38,8 +77,18 @@ export function parseEpicManifest(jsonText: string): DiscoveredGame | null {
   const displayName = readNonEmptyString(parsed, 'DisplayName');
   const installLocation = readNonEmptyString(parsed, 'InstallLocation');
   const launchExecutable = readNonEmptyString(parsed, 'LaunchExecutable');
+  const mainGameAppName = readNonEmptyString(parsed, 'MainGameAppName');
 
   if (!appName || !displayName || !installLocation) {
+    return null;
+  }
+  if (mainGameAppName && mainGameAppName !== appName) {
+    return null;
+  }
+  if (isNonGameEpicCategory(parsed['AppCategories'])) {
+    return null;
+  }
+  if (NON_GAME_EPIC_TITLE_PATTERNS.some((pattern) => pattern.test(displayName))) {
     return null;
   }
 

@@ -7,11 +7,22 @@ import {
   parseGogRegistryOutput,
   parseSteamAppManifest,
   parseSteamLibraryFolders,
+  parseSteamRegistryPath,
   parseWin32SnapshotLine,
   parseXboxAppxJson,
 } from '../../src/platform';
 
 describe('Steam parsers (UNIT-10, AC-10)', () => {
+  it('extracts Steam install directory from registry output and normalizes slashes', () => {
+    const regOut = `
+HKEY_CURRENT_USER\\SOFTWARE\\Valve\\Steam
+    SteamPath    REG_SZ    d:/games/steam/
+`;
+    expect(parseSteamRegistryPath(regOut)).toBe('d:\\games\\steam');
+    expect(parseSteamRegistryPath('SteamPath    REG_EXPAND_SZ    E:/Steam')).toBe('E:\\Steam');
+    expect(parseSteamRegistryPath('ERROR: The system was unable to find the specified registry key')).toBeNull();
+  });
+
   it('extracts unique library folder paths and ignores malformed lines', () => {
     const vdf = `
       "libraryfolders"
@@ -37,12 +48,13 @@ describe('Steam parsers (UNIT-10, AC-10)', () => {
     expect(parseSteamLibraryFolders('broken content')).toEqual([]);
   });
 
-  it('parses valid appmanifest_*.acf and filters redistributables/runtimes/malformed manifests', () => {
+  it('parses valid fully-installed appmanifest_*.acf and filters incomplete/non-game manifests', () => {
     const valid = `
       "AppState"
       {
         "appid"      "1145350"
         "name"       "Hades II"
+        "StateFlags" "4"
         "installdir" "Hades II"
       }
     `;
@@ -54,6 +66,44 @@ describe('Steam parsers (UNIT-10, AC-10)', () => {
       executableHints: [],
     });
 
+    const updating = `
+      "AppState"
+      {
+        "appid" "730"
+        "name" "Counter-Strike 2"
+        "StateFlags" "6"
+        "installdir" "Counter-Strike Global Offensive"
+      }
+    `;
+    expect(parseSteamAppManifest(updating, 'C:\\Steam')?.title).toBe('Counter-Strike 2');
+
+    const uninstalled = `
+      "AppState"
+      {
+        "appid" "730"
+        "name" "Counter-Strike 2"
+        "StateFlags" "1026"
+        "installdir" "Counter-Strike Global Offensive"
+      }
+    `;
+    const wallpaperEngine = `
+      "AppState"
+      {
+        "appid" "431960"
+        "name" "Wallpaper Engine"
+        "StateFlags" "4"
+        "installdir" "wallpaper_engine"
+      }
+    `;
+    const dedicatedServer = `
+      "AppState"
+      {
+        "appid" "999998"
+        "name" "Palworld Dedicated Server"
+        "StateFlags" "4"
+        "installdir" "PalServer"
+      }
+    `;
     const redist = `
       "AppState"
       {
@@ -72,6 +122,9 @@ describe('Steam parsers (UNIT-10, AC-10)', () => {
     `;
     const missing = '"AppState" { "appid" "abc" }';
 
+    expect(parseSteamAppManifest(uninstalled, 'C:\\Steam')).toBeNull();
+    expect(parseSteamAppManifest(wallpaperEngine, 'C:\\Steam')).toBeNull();
+    expect(parseSteamAppManifest(dedicatedServer, 'C:\\Steam')).toBeNull();
     expect(parseSteamAppManifest(redist, 'C:\\Steam')).toBeNull();
     expect(parseSteamAppManifest(proton, 'C:\\Steam')).toBeNull();
     expect(parseSteamAppManifest(missing, 'C:\\Steam')).toBeNull();
@@ -80,12 +133,14 @@ describe('Steam parsers (UNIT-10, AC-10)', () => {
 });
 
 describe('Epic & launcher parsers (UNIT-11, UNIT-12, AC-10)', () => {
-  it('parses valid Epic .item manifest and skips incomplete or malformed JSON', () => {
+  it('parses valid Epic .item manifests and skips incomplete, DLC, non-executable, and non-game entries', () => {
     const valid = JSON.stringify({
       AppName: 'CelesteApp',
       DisplayName: 'Celeste',
       InstallLocation: 'C:\\Epic\\Celeste\\',
       LaunchExecutable: 'Celeste.exe',
+      AppCategories: ['public', 'games'],
+      bIsExecutable: true,
       bIsIncompleteInstall: false,
     });
     expect(parseEpicManifest(valid)).toEqual({
@@ -104,18 +159,34 @@ describe('Epic & launcher parsers (UNIT-11, UNIT-12, AC-10)', () => {
     expect(parseEpicManifest(withoutExe)?.executableHints).toEqual([]);
 
     expect(parseEpicManifest(JSON.stringify({ AppName: 'a', DisplayName: 'b', InstallLocation: 'c', bIsIncompleteInstall: true }))).toBeNull();
+    expect(parseEpicManifest(JSON.stringify({ AppName: 'a', DisplayName: 'b', InstallLocation: 'c', bIsExecutable: false }))).toBeNull();
+    expect(parseEpicManifest(JSON.stringify({ AppName: 'dlc-1', MainGameAppName: 'base-1', DisplayName: 'Expansion', InstallLocation: 'C:\\Epic\\Exp' }))).toBeNull();
+    expect(parseEpicManifest(JSON.stringify({ AppName: 'ue5', DisplayName: 'Unreal Engine 5.4', InstallLocation: 'C:\\Epic\\UE_5.4', AppCategories: ['engines'] }))).toBeNull();
+    expect(parseEpicManifest(JSON.stringify({ AppName: 'asset-1', DisplayName: 'Starter Pack', InstallLocation: 'C:\\Epic\\Pack', AppCategories: ['assets', 'plugins'] }))).toBeNull();
+    expect(parseEpicManifest(JSON.stringify({ AppName: 'ost-1', DisplayName: 'Alan Wake Soundtrack', InstallLocation: 'C:\\Epic\\OST' }))).toBeNull();
     expect(parseEpicManifest(JSON.stringify({ AppName: '  ' }))).toBeNull();
     expect(parseEpicManifest('null')).toBeNull();
     expect(parseEpicManifest('{broken json')).toBeNull();
   });
 
-  it('parses GOG registry output and Xbox Appx JSON safely', () => {
+  it('parses GOG registry output (excluding DLCs/tools) and Xbox Appx JSON safely', () => {
     const regOut = `
 HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\1423049311
     gameID    REG_SZ    1423049311
     gameName    REG_SZ    Cyberpunk 2077
     path    REG_SZ    C:\\GOG Games\\Cyberpunk 2077
     exe    REG_SZ    C:\\GOG Games\\Cyberpunk 2077\\bin\\x64\\Cyberpunk2077.exe
+
+HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\1423049999
+    gameID    REG_SZ    1423049999
+    gameName    REG_SZ    Cyberpunk 2077: Phantom Liberty
+    dependsOn    REG_SZ    1423049311
+    path    REG_SZ    C:\\GOG Games\\Cyberpunk 2077
+
+HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\1423049888
+    gameID    REG_SZ    1423049888
+    gameName    REG_SZ    Cyberpunk 2077 REDmod
+    path    REG_SZ    C:\\GOG Games\\Cyberpunk 2077\\tools
 
 HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\incomplete
     gameName    REG_SZ    Missing ID
@@ -149,6 +220,44 @@ HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\incomplete
         HasGameConfig: false,
       },
       {
+        PackageFamilyName: 'Microsoft.Paint_8wekyb3d8bbwe',
+        Name: 'Paint',
+        InstallLocation: 'C:\\Program Files\\WindowsApps\\Microsoft.Paint_11.0',
+        HasGameConfig: true,
+      },
+      {
+        PackageFamilyName: 'Microsoft.GamingServices_8wekyb3d8bbwe',
+        Name: 'Gaming Services',
+        InstallLocation: 'C:\\XboxGames\\GamingServices',
+        HasGameConfig: true,
+      },
+      {
+        PackageFamilyName: 'Microsoft.Xbox.TCUI_8wekyb3d8bbwe',
+        Name: 'Xbox TCUI',
+        InstallLocation: 'C:\\Program Files\\WindowsApps\\Microsoft.Xbox.TCUI_1.0',
+        HasGameConfig: true,
+      },
+      {
+        PackageFamilyName: 'RandomVendor.NonGameInXboxDir_8wekyb3d8bbwe',
+        Name: 'Not A Game',
+        InstallLocation: 'C:\\XboxGames\\NotAGame',
+        HasGameConfig: false,
+      },
+      {
+        PackageFamilyName: 'SomeInbox.Game_8wekyb3d8bbwe',
+        Name: 'Inbox Utility',
+        InstallLocation: 'C:\\XboxGames\\Inbox',
+        HasGameConfig: true,
+        NonRemovable: true,
+      },
+      {
+        PackageFamilyName: 'SystemSigned.App_8wekyb3d8bbwe',
+        Name: 'System App',
+        InstallLocation: 'C:\\XboxGames\\SysApp',
+        HasGameConfig: true,
+        SignatureKind: 'System',
+      },
+      {
         PackageFamilyName: 'RandomVendor.App_8wekyb3d8bbwe',
         Name: 'Some Desktop App',
         InstallLocation: 'C:\\Program Files\\WindowsApps\\RandomVendor.App_1.0',
@@ -159,6 +268,22 @@ HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\incomplete
         Name: 'Hollow Knight',
         InstallLocation: 'C:\\Program Files\\WindowsApps\\TeamCherry.HollowKnight_1.5',
         HasGameConfig: true,
+        GameConfigDir: 'C:\\XboxGames\\Hollow Knight\\Content',
+        Executable: 'HollowKnight.exe',
+      },
+      {
+        PackageFamilyName: 'Studio.PeoplePlayground_8wekyb3d8bbwe',
+        Name: 'People Playground',
+        InstallLocation: 'C:\\XboxGames\\People Playground',
+        HasGameConfig: true,
+        Executable: '..\\escape.exe',
+      },
+      {
+        PackageFamilyName: 'LegacyUWP.SeaOfThieves_8wekyb3d8bbwe',
+        Name: 'Sea of Thieves',
+        InstallLocation: 'C:\\Program Files\\WindowsApps\\LegacyUWP.SeaOfThieves_2.0',
+        HasGameConfig: false,
+        HasAppxGameMarker: true,
       },
       {
         PackageFamilyName: 'AnthropicPBC.Claude_fake',
@@ -173,6 +298,20 @@ HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\incomplete
         source: 'xbox',
         title: 'Hollow Knight',
         installDir: 'C:\\Program Files\\WindowsApps\\TeamCherry.HollowKnight_1.5',
+        executableHints: ['C:\\XboxGames\\Hollow Knight\\Content\\HollowKnight.exe'],
+      },
+      {
+        externalId: 'Studio.PeoplePlayground_8wekyb3d8bbwe',
+        source: 'xbox',
+        title: 'People Playground',
+        installDir: 'C:\\XboxGames\\People Playground',
+        executableHints: [],
+      },
+      {
+        externalId: 'LegacyUWP.SeaOfThieves_8wekyb3d8bbwe',
+        source: 'xbox',
+        title: 'Sea of Thieves',
+        installDir: 'C:\\Program Files\\WindowsApps\\LegacyUWP.SeaOfThieves_2.0',
         executableHints: [],
       },
     ]);
