@@ -125,6 +125,12 @@ HKEY_CURRENT_USER\\SOFTWARE\\Valve\\Steam
     expect(parseSteamAppManifest(uninstalled, 'C:\\Steam')).toBeNull();
     expect(parseSteamAppManifest(wallpaperEngine, 'C:\\Steam')).toBeNull();
     expect(parseSteamAppManifest(dedicatedServer, 'C:\\Steam')).toBeNull();
+    expect(
+      parseSteamAppManifest(
+        '"AppState" { "appid" "999997" "name" "Riot Client" "StateFlags" "4" "installdir" "RiotClient" }',
+        'C:\\Steam',
+      ),
+    ).toBeNull();
     expect(parseSteamAppManifest(redist, 'C:\\Steam')).toBeNull();
     expect(parseSteamAppManifest(proton, 'C:\\Steam')).toBeNull();
     expect(parseSteamAppManifest(missing, 'C:\\Steam')).toBeNull();
@@ -164,6 +170,8 @@ describe('Epic & launcher parsers (UNIT-11, UNIT-12, AC-10)', () => {
     expect(parseEpicManifest(JSON.stringify({ AppName: 'ue5', DisplayName: 'Unreal Engine 5.4', InstallLocation: 'C:\\Epic\\UE_5.4', AppCategories: ['engines'] }))).toBeNull();
     expect(parseEpicManifest(JSON.stringify({ AppName: 'asset-1', DisplayName: 'Starter Pack', InstallLocation: 'C:\\Epic\\Pack', AppCategories: ['assets', 'plugins'] }))).toBeNull();
     expect(parseEpicManifest(JSON.stringify({ AppName: 'ost-1', DisplayName: 'Alan Wake Soundtrack', InstallLocation: 'C:\\Epic\\OST' }))).toBeNull();
+    expect(parseEpicManifest(JSON.stringify({ AppName: 'riot', DisplayName: 'Riot Client', InstallLocation: 'C:\\Riot Games\\Riot Client' }))).toBeNull();
+    expect(parseEpicManifest(JSON.stringify({ AppName: 'bnet', DisplayName: 'Battle.net', InstallLocation: 'C:\\Program Files (x86)\\Battle.net' }))).toBeNull();
     expect(parseEpicManifest(JSON.stringify({ AppName: '  ' }))).toBeNull();
     expect(parseEpicManifest('null')).toBeNull();
     expect(parseEpicManifest('{broken json')).toBeNull();
@@ -284,6 +292,12 @@ HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\incomplete
         InstallLocation: 'C:\\Program Files\\WindowsApps\\LegacyUWP.SeaOfThieves_2.0',
         HasGameConfig: false,
         HasAppxGameMarker: true,
+      },
+      {
+        PackageFamilyName: 'RiotGames.RiotClient_8wekyb3d8bbwe',
+        Name: 'Riot Client',
+        InstallLocation: 'C:\\XboxGames\\Riot Client',
+        HasGameConfig: true,
       },
       {
         PackageFamilyName: 'AnthropicPBC.Claude_fake',

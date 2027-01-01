@@ -62,7 +62,7 @@ export function formatSourceLabel(source: GameSource): string {
     case 'xbox':
       return 'Xbox';
     case 'custom':
-      return 'Custom';
+      return 'Standalone';
   }
 }
 

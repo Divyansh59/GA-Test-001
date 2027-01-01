@@ -3,6 +3,14 @@ import type { DiscoveredGame, TrackerSnapshot } from '../../shared/types';
 
 const NON_GAME_GOG_TITLE_PATTERNS = [
   /^gog galaxy$/i,
+  /^riot client$/i,
+  /^wallpaper engine$/i,
+  /^battle\.?net$/i,
+  /^ubisoft connect$/i,
+  /^ea app$/i,
+  /^epic games launcher$/i,
+  /^rockstar games launcher$/i,
+  /^wargaming(?:\.net)? game center$/i,
   /\bsoundtrack$/i,
   /\bartbook$/i,
   /\bbonus content\b/i,
@@ -125,6 +133,15 @@ const NON_GAME_XBOX_PATTERNS = [
   /realteksemiconductor|realtekaudio/i,
   /dolbyaccess|dolbylaboratories/i,
   /razersynapse|razercentral|logitechg|corsairicue|armourycrate/i,
+  /riot\s*client|riotclientservices/i,
+  /wallpaper\s*engine/i,
+  /battle\.?net|blizzardapp/i,
+  /ubisoft\s*connect|uplay/i,
+  /epic\s*games\s*launcher/i,
+  /rockstar\s*games\s*launcher/i,
+  /ea\s*app|electronicarts\.ead/i,
+  /gog\s*galaxy/i,
+  /wargaming(?:\.net)?\s*game\s*center/i,
 ];
 
 function joinSafeRelativeExe(baseDir: string, rawExe: unknown): string[] {
