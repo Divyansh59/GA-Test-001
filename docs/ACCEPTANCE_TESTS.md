@@ -21,6 +21,10 @@ Every acceptance criterion in [SPEC.md](./SPEC.md) maps to automated tests creat
 | AC-12 | `E2E-06` | Playwright | Game Detail & per-game overrides | Clicking a game shows active vs idle totals, 14-day chart, session history, saves note, and updates idle threshold override |
 | AC-13 | `UNIT-13`, `E2E-07` | Vitest + Playwright | Destructive actions confirmation (**Human-Only Zone**) | Cancel preserves record; Confirm deletes session / removes game / clears all data and persists across reload |
 | AC-14 | `UNIT-14`, `E2E-08` | Vitest + Playwright | Export JSON/CSV & settings persistence | Settings survive reload; exported JSON matches schema v1; exported CSV has valid header and escaped fields |
+| AC-15 | `UNIT-15` | Vitest | Multi-source artwork resolution waterfall | Local launcher files win over official store sources, which win over optional IGDB fallback; Steam/GOG/Epic/Xbox/standalone covered |
+| AC-16 | `UNIT-16` | Vitest | Artwork validation, atomic cache & protocol safety | Magic bytes + 10 MiB cap enforced; HTML/invalid payloads rejected; path traversal blocked; offline cached assets returned |
+| AC-17 | `UNIT-17` | Vitest | Manual match correction & local file override | Manual store/IGDB override persists and is never overwritten by subsequent automatic scans |
+| AC-18 | `UNIT-18` | Vitest | Honest failure reporting & zero fake art | Missing/failed assets stay `null` in cache with explicit failure reasons recorded in the artwork scan report |
 
 ## Coverage & Eval Thresholds
 

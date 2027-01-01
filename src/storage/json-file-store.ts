@@ -243,6 +243,7 @@ export class JsonFileStore implements PlaylogStore {
             ? null
             : assertFiniteNumberInRange(patch.idleThresholdOverrideMs, 60_000, 1_800_000, 'idleThresholdOverrideMs');
 
+      const nextArtwork = patch.artwork === undefined ? existing.artwork : patch.artwork;
       const updated: GameRecord = {
         ...existing,
         title: patch.title === undefined ? existing.title : assertBoundedString(patch.title, 120, 'title'),
@@ -250,6 +251,7 @@ export class JsonFileStore implements PlaylogStore {
         idleThresholdOverrideMs: nextIdleOverride,
         notes: patch.notes === undefined ? existing.notes : patch.notes.slice(0, 4_000),
         tags: patch.tags === undefined ? [...existing.tags] : patch.tags.map((t) => t.trim()).filter((t) => t.length > 0),
+        ...(nextArtwork ? { artwork: nextArtwork } : {}),
         updatedAtMs: nowMs,
       };
 

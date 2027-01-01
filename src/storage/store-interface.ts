@@ -1,3 +1,4 @@
+import type { GameArtworkRecord } from '../shared/artwork-types';
 import type {
   AppSettings,
   DiscoveredGame,
@@ -19,6 +20,7 @@ export interface GameUpdatePatch {
   idleThresholdOverrideMs?: number | null;
   notes?: string;
   tags?: string[];
+  artwork?: GameArtworkRecord;
 }
 
 /**

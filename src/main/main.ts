@@ -1,14 +1,19 @@
-import { app, BrowserWindow, ipcMain, Menu, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session } from 'electron';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { TrackerEngine } from '../core';
 import {
+  ArtworkService,
   DemoLibraryScanner,
   DemoTrackerAdapter,
+  detectImageFormat,
+  resolveSafeCachePath,
   Win32TrackerAdapter,
   WindowsLibraryScanner,
   type LibraryScannerAdapter,
   type TrackerAdapter,
 } from '../platform';
+import type { ArtworkScanReport, IgdbCredentials } from '../shared/artwork-types';
 import type { IpcStateSnapshot } from '../shared/ipc-contracts';
 import type { AppInfo } from '../shared/types';
 import { JsonFileStore } from '../storage';
@@ -19,13 +24,21 @@ import { registerIpcHandlers } from './ipc-handlers';
  * Forbidden: nodeIntegration: true, contextIsolation: false, sandbox: false, webSecurity: false.
  */
 const CONTENT_SECURITY_POLICY =
-  "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+  "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: playlog-art:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'playlog-art',
+    privileges: { standard: true, secure: true, supportFetchAPI: false, corsEnabled: false },
+  },
+]);
 
 let mainWindow: BrowserWindow | null = null;
 let pollTimer: NodeJS.Timeout | null = null;
 let isTickInFlight = false;
 let isTrackingPaused = false;
 let isQuitting = false;
+let latestArtworkReport: ArtworkScanReport | null = null;
 
 function applySecurityHeaders(): void {
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
@@ -35,6 +48,55 @@ function applySecurityHeaders(): void {
         'Content-Security-Policy': [CONTENT_SECURITY_POLICY],
       },
     });
+  });
+}
+
+function readOptionalEnvIgdbCredentials(): IgdbCredentials | null {
+  const clientId = process.env['PLAYLOG_IGDB_CLIENT_ID']?.trim();
+  const clientSecret = process.env['PLAYLOG_IGDB_CLIENT_SECRET']?.trim();
+  if (!clientId || !clientSecret) {
+    return null;
+  }
+  return { clientId, clientSecret };
+}
+
+function registerArtworkProtocol(cacheRoot: string): void {
+  protocol.handle('playlog-art', async (request) => {
+    if (request.method !== 'GET') {
+      return new Response('Method Not Allowed', { status: 405 });
+    }
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(request.url);
+    } catch {
+      return new Response('Bad Request', { status: 400 });
+    }
+    if (parsedUrl.hostname !== 'cache') {
+      return new Response('Forbidden', { status: 403 });
+    }
+    const relativePath = decodeURIComponent(parsedUrl.pathname).replace(/^\/+/, '');
+    const safePath = resolveSafeCachePath(cacheRoot, relativePath);
+    if (!safePath) {
+      return new Response('Forbidden', { status: 403 });
+    }
+    try {
+      const buf = await readFile(safePath);
+      const bytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+      const format = detectImageFormat(bytes);
+      if (!format) {
+        return new Response('Unsupported Media Type', { status: 415 });
+      }
+      return new Response(buf, {
+        status: 200,
+        headers: {
+          'Content-Type': format.mimeType,
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'public, max-age=86400',
+        },
+      });
+    } catch {
+      return new Response('Not Found', { status: 404 });
+    }
   });
 }
 
@@ -172,7 +234,14 @@ async function bootstrap(): Promise<void> {
     adapterMode: adapter.mode,
   });
 
+  const artworkCacheRoot = path.join(app.getPath('userData'), 'art-cache');
+  const artworkService = new ArtworkService({
+    cacheRoot: artworkCacheRoot,
+    getIgdbCredentials: readOptionalEnvIgdbCredentials,
+  });
+
   applySecurityHeaders();
+  registerArtworkProtocol(artworkCacheRoot);
   registerIpcHandlers(ipcMain, {
     getAppInfo: buildAppInfo,
     getState: buildSnapshot,
@@ -202,6 +271,7 @@ async function bootstrap(): Promise<void> {
     },
     removeGame: async (gameId) => {
       await store.removeGame(gameId);
+      await artworkService.clearGameArtwork(gameId);
       const next = await store.getState();
       engine.setGames(next.games);
       return buildSnapshot();
@@ -251,6 +321,72 @@ async function bootstrap(): Promise<void> {
       mainWindow?.close();
     },
     isWindowMaximized: () => mainWindow?.isMaximized() ?? false,
+    scanAllArtwork: async (forceRefresh = false) => {
+      const current = await store.getState();
+      const { updates, report } = await artworkService.scanLibraryArtwork(
+        current.games,
+        Date.now(),
+        forceRefresh,
+      );
+      for (const update of updates) {
+        await store.updateGame(update.gameId, { artwork: update.artwork }, Date.now());
+      }
+      latestArtworkReport = report;
+      const next = await store.getState();
+      engine.setGames(next.games);
+      return { report, snapshot: await buildSnapshot() };
+    },
+    getArtworkReport: () => Promise.resolve(latestArtworkReport),
+    setManualArtworkMatch: async (gameId, overrideSource, overrideStoreId) => {
+      const current = await store.getState();
+      const game = current.games.find((g) => g.id === gameId);
+      if (!game) {
+        throw new Error(`Game not found: ${gameId}`);
+      }
+      const { artwork, report: gameReport } = await artworkService.setManualMatch(
+        game,
+        overrideSource,
+        overrideStoreId,
+        Date.now(),
+      );
+      await store.updateGame(gameId, { artwork }, Date.now());
+      const next = await store.getState();
+      engine.setGames(next.games);
+      const games = latestArtworkReport
+        ? latestArtworkReport.games.map((g) => (g.gameId === gameId ? gameReport : g))
+        : [gameReport];
+      const report: ArtworkScanReport = {
+        generatedAtMs: Date.now(),
+        totalGames: games.length,
+        completeCount: games.filter((g) => g.status === 'complete').length,
+        partialCount: games.filter((g) => g.status === 'partial').length,
+        missingCount: games.filter((g) => g.status === 'missing').length,
+        games,
+      };
+      latestArtworkReport = report;
+      return { report, snapshot: await buildSnapshot() };
+    },
+    overrideArtworkSlotFile: async (gameId, slot) => {
+      const current = await store.getState();
+      const game = current.games.find((g) => g.id === gameId);
+      if (!game) {
+        throw new Error(`Game not found: ${gameId}`);
+      }
+      const picked = await dialog.showOpenDialog({
+        title: `Select official ${slot} image for ${game.title}`,
+        properties: ['openFile'],
+        filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'ico'] }],
+      });
+      const chosenPath = picked.filePaths[0];
+      if (picked.canceled || !chosenPath) {
+        return null;
+      }
+      const artwork = await artworkService.overrideSlotFromFile(game, slot, chosenPath, Date.now());
+      await store.updateGame(gameId, { artwork }, Date.now());
+      const next = await store.getState();
+      engine.setGames(next.games);
+      return buildSnapshot();
+    },
   });
 
   startPolling(activePollMs);

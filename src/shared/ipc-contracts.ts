@@ -1,7 +1,9 @@
+import type { ArtworkScanReport, ArtworkSlot } from './artwork-types';
 import type {
   AppInfo,
   AppSettings,
   GameRecord,
+  GameSource,
   PlaylogDatabase,
   SessionRecord,
   TrackerState,
@@ -28,6 +30,10 @@ export const IPC_CHANNELS = {
   WINDOW_TOGGLE_MAXIMIZE: 'playlog:window:toggle-maximize',
   WINDOW_CLOSE: 'playlog:window:close',
   WINDOW_IS_MAXIMIZED: 'playlog:window:is-maximized',
+  ARTWORK_SCAN_ALL: 'playlog:artwork:scan-all',
+  ARTWORK_GET_REPORT: 'playlog:artwork:get-report',
+  ARTWORK_SET_MANUAL_MATCH: 'playlog:artwork:set-manual-match',
+  ARTWORK_OVERRIDE_LOCAL_FILE: 'playlog:artwork:override-local-file',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -70,6 +76,14 @@ export interface PlaylogApi {
   toggleMaximizeWindow: () => Promise<boolean>;
   closeWindow: () => Promise<void>;
   isWindowMaximized: () => Promise<boolean>;
+  scanAllArtwork: (forceRefresh?: boolean) => Promise<{ report: ArtworkScanReport; snapshot: IpcStateSnapshot }>;
+  getArtworkReport: () => Promise<ArtworkScanReport | null>;
+  setManualArtworkMatch: (
+    gameId: string,
+    overrideSource: GameSource | 'igdb',
+    overrideStoreId: string,
+  ) => Promise<{ report: ArtworkScanReport; snapshot: IpcStateSnapshot }>;
+  overrideArtworkSlotFile: (gameId: string, slot: ArtworkSlot) => Promise<IpcStateSnapshot | null>;
 }
 
 /** Runtime guard checking whether an unknown value is a plain object record. */

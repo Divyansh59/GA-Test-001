@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.main.json --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test:unit": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "art:report": "npm run build:main && node scripts/scan-artwork.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^6.0.3",

@@ -247,6 +247,10 @@ To support upcoming features cleanly:
 | **AC-12** | Game Detail displays accurate active vs idle totals, 14-day chart, session log, notes editing, and per-game idle threshold override. | Playwright E2E |
 | **AC-13** | Destructive actions (delete session, remove game, clear all data) require explicit confirmation modal and persist cleanly (**Human-Only Zone**). | Unit + Playwright E2E |
 | **AC-14** | Export JSON/CSV produces valid, well-formed data reflecting current library and sessions; settings changes persist across reloads. | Unit + Playwright E2E |
+| **AC-15** | Stage 1 Real Game Art identifies each scanned game by launcher ID (`steam`, `gog`, `epic`, `xbox`, `custom`) and resolves `cover` (vertical), `hero` (wide key art), `logo`, and `icon` strictly in order: **local launcher files → official store sources → IGDB (optional user-supplied credentials)**. | Unit (`artwork-pipeline.test.ts`) |
+| **AC-16** | Fetched/copied artwork is validated by magic bytes and size cap (`<= 10 MiB`), cached atomically under `userData/art-cache/<safeKey>/`, served via strict read-only `playlog-art://` protocol (path traversal blocked), and works offline. | Unit + IPC contract test |
+| **AC-17** | Manual match correction lets the user override a game's matched launcher/store ID or supply a local image file, and subsequent automatic rescans preserve manual overrides. | Unit + IPC contract test |
+| **AC-18** | Zero AI-generated game art, zero embedded API secrets, and zero colored/drawn placeholder files written to the artwork cache; every missing or failed asset is explicitly reported per game and per asset slot. | Unit + Governance |
 
 ---
 
@@ -261,3 +265,6 @@ To support upcoming features cleanly:
 | **PR #5** | `feat/platform-adapters` | `src/platform/windows/` manifest parsers & Win32 tracker + `src/platform/demo/` simulator + parser unit tests | OS hooks & subprocess safety |
 | **PR #6** | `feat/minimal-ui` | `src/renderer/` Overview, Library, Game Detail & Sessions, Settings, module registry, responsive design system | ConfirmDangerDialog |
 | **PR #7** | `test/e2e-and-windows-build` | Playwright E2E suite covering `AC-01`–`AC-14`, Windows NSIS packaging job (`windows-latest`), final audit & Bug Ledger update | CI/packaging review |
+| **PR #12** | `feat/stage1-real-game-artwork` | **Stage 1 (The Collector's Shelf)**: real multi-source game artwork pipeline (local launcher files → official store sources → optional BYO IGDB), atomic cache, `playlog-art://` protocol, manual match fix IPC, CLI report script, zero AI art | `src/main/*`, IPC, storage schema |
+| **PR #13+** | `feat/collectors-shelf-*` | Visual redesign (after Stage 1 real art report is reviewed & approved by the user): edge-to-edge hero + flip clock, tilting physical cases shelf, Library cover wall & spine view, Stats story + cassette tape timeline, Sessions memory journal + ticket stubs, quiet Settings | TBD per screen |
+
