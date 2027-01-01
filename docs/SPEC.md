@@ -221,10 +221,10 @@ To support upcoming features cleanly:
 
 - **Human-Only Zones**: See `docs/HUMAN_ONLY_ZONES.md`.
 - **Safety & Privacy**: See `docs/SAFETY.md` (offline-first, $0 API budget, zero telemetry, Electron sandbox enforced).
-- **Branch Protection Note**: Because `Divyansh59/GA-Test-001` is currently a **private repository on a GitHub Free plan**, GitHub's API blocks server-side branch protection rules (HTTP 403; see `docs/BUG_LEDGER.md` `BUG-002`). Enforcement relies on:
-  - `.github/workflows/ci.yml` gates on every PR and push to `main`.
-  - Strict agent rule: never push directly to `main`, never self-merge.
-  - Optional future upgrade to GitHub Pro or public visibility to turn on required status checks server-side.
+- **Branch Protection**: `Divyansh59/GA-Test-001` is a **public repository**, so GitHub server-side branch protection rules on `main` are available. Recommended rule set on `main`:
+  - Require pull request reviews before merging (with `CODEOWNERS` review for Human-Only Zones).
+  - Require status checks from `.github/workflows/ci.yml` (`Secret & Governance Scan`, `Lint, Types, Unit & Security Audit`, `Playwright E2E`).
+  - Block direct pushes and force pushes to `main`.
 
 ---
 

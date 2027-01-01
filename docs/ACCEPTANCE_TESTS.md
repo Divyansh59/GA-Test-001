@@ -24,8 +24,8 @@ Every acceptance criterion in [SPEC.md](./SPEC.md) maps to automated tests creat
 
 ## Coverage & Eval Thresholds
 
-- `src/core/` unit tests: **>= 85% lines, >= 85% functions, >= 80% branches**
-- `src/storage/` unit tests: **>= 80% lines, >= 80% functions**
+- `src/core/` unit tests: **>= 85% lines, >= 85% functions, >= 85% branches**
+- `src/storage/` unit tests: **>= 80% lines, >= 80% functions, >= 80% branches**
 - `src/platform/windows/` manifest parser tests: **>= 85% lines** on pure parsers
 - Playwright E2E suite: **100% pass rate** on `E2E-01` through `E2E-08`, zero console errors, zero uncaught page errors
 - Security audit: `npm audit --audit-level=high` exits `0`
