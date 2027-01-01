@@ -1,0 +1,32 @@
+# Playlog — Acceptance Test Plan (Written Before Code)
+
+Every acceptance criterion in [SPEC.md](./SPEC.md) maps to automated tests created alongside (or before) its implementing PR.
+
+## Traceability Matrix
+
+| AC ID | Test ID | Layer | Description | Expected Result |
+| --- | --- | --- | --- | --- |
+| AC-01 | `E2E-01` | Playwright | Initial app boot & visual sanity | Overview renders `<h1>`, nav rail, zero console/page errors, clean empty/demo state |
+| AC-02 | `UNIT-01`, `E2E-02` | Vitest + Playwright | Active session start & tick accumulation | Matching game in foreground with `idle < threshold` transitions to `Active` and increments `activeMs` by tick delta |
+| AC-03 | `UNIT-02`, `E2E-03` | Vitest + Playwright | AFK / Idle pause exclusion | Once `idleDurationMs >= idleThresholdMs`, state becomes `IdlePaused`; `activeMs` freezes and `idleExcludedMs` grows |
+| AC-04 | `UNIT-03`, `E2E-04` | Vitest + Playwright | Resume from idle | Input returning below threshold resumes the *same* session ID and continues accumulating `activeMs` |
+| AC-05 | `UNIT-04` | Vitest | Alt-tab coalesce grace window | Switching away for `< coalesceGapMs` enters `FocusLostGrace`, does not credit away time, and resumes same session on return |
+| AC-05b | `UNIT-05` | Vitest | Exceeding grace window ends session | Switching away for `>= coalesceGapMs` finalizes session with `status: 'completed'` |
+| AC-06 | `UNIT-06` | Vitest | Sleep/hibernate delta clamping | A jump `> maxTickDeltaMs` does not add sleep duration to `activeMs` |
+| AC-07 | `UNIT-07` | Vitest | Minimum session filter | Closing a session with `activeMs < minSessionMs` discards it from saved history |
+| AC-08 | `UNIT-08` | Vitest | Midnight rollover daily buckets | A session spanning `23:50`–`00:20` credits `10m` to Day 1 and `20m` to Day 2 in `dailyBuckets` |
+| AC-09 | `UNIT-09` | Vitest | Crash recovery | Initializing engine/store with an unclosed `active` session marks it `recovered` ending at `lastCheckpointAtMs` |
+| AC-10 | `UNIT-10`, `UNIT-11`, `UNIT-12` | Vitest | Steam, Epic & malformed manifest parsing | Valid `.vdf`/`.acf` and `.item` manifests produce normalized `DiscoveredGame` records; redistributables filtered; invalid syntax returns empty/skips safely |
+| AC-11 | `E2E-05` | Playwright | Library search, filter, sort, view toggle, add custom game | Filtering by `Steam`, searching title, toggling Grid/List, and adding a custom `.exe` game updates the rendered list and persists |
+| AC-12 | `E2E-06` | Playwright | Game Detail & per-game overrides | Clicking a game shows active vs idle totals, 14-day chart, session history, saves note, and updates idle threshold override |
+| AC-13 | `UNIT-13`, `E2E-07` | Vitest + Playwright | Destructive actions confirmation (**Human-Only Zone**) | Cancel preserves record; Confirm deletes session / removes game / clears all data and persists across reload |
+| AC-14 | `UNIT-14`, `E2E-08` | Vitest + Playwright | Export JSON/CSV & settings persistence | Settings survive reload; exported JSON matches schema v1; exported CSV has valid header and escaped fields |
+
+## Coverage & Eval Thresholds
+
+- `src/core/` unit tests: **>= 85% lines, >= 85% functions, >= 85% branches**
+- `src/storage/` unit tests: **>= 80% lines, >= 80% functions, >= 80% branches**
+- `src/platform/windows/` manifest parser tests: **>= 85% lines** on pure parsers
+- Playwright E2E suite: **100% pass rate** on `E2E-01` through `E2E-08`, zero console errors, zero uncaught page errors
+- Security audit: `npm audit --audit-level=high` exits `0`
+- Type check & lint: `tsc --noEmit` exits `0`; `eslint` exits `0` with `--max-warnings=0`

@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-electron/
+release/
+out/
+
+# Tests & coverage
+coverage/
+playwright-report/
+test-results/
+
+# Secrets & certificates (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.cert
+
+# Local user data & logs
+playlog-data*.json
+*.db
+*.db-journal
+*.sqlite
+*.log
+npm-debug.log*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
