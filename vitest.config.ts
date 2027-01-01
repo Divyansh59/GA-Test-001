@@ -22,6 +22,12 @@ export default defineConfig({
           branches: 80,
           statements: 80,
         },
+        'src/platform/windows/*-parser.ts': {
+          lines: 85,
+          functions: 85,
+          branches: 80,
+          statements: 85,
+        },
       },
     },
   },
