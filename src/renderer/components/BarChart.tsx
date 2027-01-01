@@ -1,3 +1,4 @@
+import { BarChart3 } from 'lucide-react';
 import { useState } from 'react';
 import { formatDurationCompact } from '../utils/format';
 
@@ -13,18 +14,59 @@ interface BarChartProps {
   height?: number;
   testId?: string;
   ariaLabel: string;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  emptyActionLabel?: string;
+  onEmptyAction?: () => void;
 }
 
-/** Calm, minimal SVG vertical bar chart with hover/focus exact duration tooltip (CSP-safe: zero inline styles). */
-export function BarChart({ data, height = 148, testId, ariaLabel }: BarChartProps) {
+/**
+ * Minimal violet/mint SVG vertical bar chart with:
+ * - Separate HTML CSS-grid day label row (zero clipped labels at any width/DPR)
+ * - Friendly empty state when all values are zero
+ * - Strict CSP compliance (zero inline CSS style attributes)
+ */
+export function BarChart({
+  data,
+  height = 152,
+  testId,
+  ariaLabel,
+  emptyTitle = 'No playtime recorded yet',
+  emptyDescription = 'Launch any installed game and PlayLog will chart your active daily sessions here.',
+  emptyActionLabel,
+  onEmptyAction,
+}: BarChartProps) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const hasAnyData = data.some((item) => item.valueMs > 0);
   const maxVal = Math.max(1, ...data.map((d) => d.valueMs));
   const hovered = hoveredKey ? data.find((d) => d.key === hoveredKey) : undefined;
 
+  if (!hasAnyData) {
+    return (
+      <div className="chart-empty" data-testid={testId ? `${testId}-empty` : undefined}>
+        <div className="chart-empty-icon" aria-hidden="true">
+          <BarChart3 size={20} strokeWidth={1.8} />
+        </div>
+        <p className="chart-empty-title">{emptyTitle}</p>
+        <p className="chart-empty-desc">{emptyDescription}</p>
+        {emptyActionLabel && onEmptyAction ? (
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            data-testid={testId ? `${testId}-empty-cta` : undefined}
+            onClick={onEmptyAction}
+          >
+            {emptyActionLabel}
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
   const colWidth = 100 / Math.max(1, data.length);
-  const barWidth = Math.min(8, colWidth * 0.56);
-  const chartBottom = 86;
-  const maxBarHeight = 76;
+  const barWidth = Math.min(7.5, colWidth * 0.56);
+  const chartBottom = 96;
+  const maxBarHeight = 88;
 
   return (
     <div className="bar-chart" data-testid={testId} role="img" aria-label={ariaLabel}>
@@ -37,7 +79,7 @@ export function BarChart({ data, height = 148, testId, ariaLabel }: BarChartProp
             </span>
           </span>
         ) : (
-          <span className="bar-chart-hint">Hover a day for exact active time</span>
+          <span className="bar-chart-hint">Hover any day for exact active playtime</span>
         )}
       </div>
 
@@ -52,7 +94,7 @@ export function BarChart({ data, height = 148, testId, ariaLabel }: BarChartProp
         {data.map((item, index) => {
           const x = index * colWidth + (colWidth - barWidth) / 2;
           const barHeight =
-            item.valueMs > 0 ? Math.max(4, (item.valueMs / maxVal) * maxBarHeight) : 1.2;
+            item.valueMs > 0 ? Math.max(5, (item.valueMs / maxVal) * maxBarHeight) : 1.5;
           const y = chartBottom - barHeight;
           const isHovered = hoveredKey === item.key;
           const fillClass =
@@ -70,19 +112,20 @@ export function BarChart({ data, height = 148, testId, ariaLabel }: BarChartProp
               y={y}
               width={barWidth}
               height={barHeight}
-              rx="1.2"
+              rx="1.6"
               className={fillClass}
             />
           );
         })}
       </svg>
 
+      {/* Separate HTML label row prevents SVG text clipping at every viewport size */}
       <div className="bar-chart-labels">
         {data.map((item) => (
           <button
             key={item.key}
             type="button"
-            className="bar-label-btn"
+            className={`bar-label-btn${hoveredKey === item.key ? ' bar-label-btn-active' : ''}`}
             data-testid={testId ? `${testId}-bar-${item.key}` : undefined}
             onMouseEnter={() => {
               setHoveredKey(item.key);
