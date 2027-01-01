@@ -21,6 +21,10 @@ export interface IpcHandlerDeps {
   updateSettings: (patch: Partial<AppSettings>) => Promise<IpcStateSnapshot>;
   exportData: (format: 'json' | 'csv') => Promise<string>;
   clearAllData: () => Promise<IpcStateSnapshot>;
+  minimizeWindow: () => void;
+  toggleMaximizeWindow: () => boolean;
+  closeWindow: () => void;
+  isWindowMaximized: () => boolean;
 }
 
 function validateGameUpdatePatch(raw: unknown): GameUpdateIpcPatch {
@@ -139,4 +143,12 @@ export function registerIpcHandlers(ipcMain: IpcMain, deps: IpcHandlerDeps): voi
     return deps.exportData(format);
   });
   ipcMain.handle(IPC_CHANNELS.DATA_CLEAR_ALL, () => deps.clearAllData());
+  ipcMain.handle(IPC_CHANNELS.WINDOW_MINIMIZE, () => {
+    deps.minimizeWindow();
+  });
+  ipcMain.handle(IPC_CHANNELS.WINDOW_TOGGLE_MAXIMIZE, () => deps.toggleMaximizeWindow());
+  ipcMain.handle(IPC_CHANNELS.WINDOW_CLOSE, () => {
+    deps.closeWindow();
+  });
+  ipcMain.handle(IPC_CHANNELS.WINDOW_IS_MAXIMIZED, () => deps.isWindowMaximized());
 }

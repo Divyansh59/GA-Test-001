@@ -29,10 +29,10 @@ This file defines the binding rules for all AI coding agents and human contribut
    - `src/core/` must never import from `electron`, `node:*`, `react`, or `src/platform/`.
    - `src/renderer/` must never access Node APIs or filesystem directly; all native calls go through the typed IPC bridge (`window.playlogApi`).
    - Every IPC channel name and payload schema must be defined in `src/shared/ipc-contracts.ts` and validated at the main-process boundary.
-3. **Minimalistic UI/UX Rules**:
-   - Dark-slate / obsidian neutral palette with warm-amber/emerald active-session accents only.
-   - Forbidden visual tropes: purple-on-dark accents, gradient headline text, pulsing headline biscuit pills, grid/mesh backgrounds, over-nested cards (3+ levels), decorative icon-stuffed bento boxes.
-   - Use tabular numerals (`font-variant-numeric: tabular-nums`) on all timers and duration readouts.
+3. **PlayLog v2 UI/UX Rules (User-Approved Redesign)**:
+   - Dark Fluent-inspired gaming palette: charcoal `#0B0D12`, surface `#151922`, elevated `#1D2330`, violet accent `#7C5CFF` (`#6A48F5` button fill / `#9B84FF` link text for WCAG AA `>= 4.5:1`), mint `#34D399` for live tracking, amber `#F59E0B` for paused/idle.
+   - Offline-bundled typography: `Space Grotesk` (headings), `Inter` (body), `JetBrains Mono` (`tabular-nums` timers & durations).
+   - 8-point spacing system, bento grid, custom frameless title bar, `lucide-react` icons, platform badges, cover art with seeded fallbacks, blurred hero backdrop, skeleton loaders, and visible `:focus-visible` states.
    - Every interactive control must have a unique, descriptive `id` or `data-testid` for Playwright accessibility and testing.
 4. **Comments & Docs**: Keep existing comments and docstrings unrelated to your changes intact. Add JSDoc to public interfaces and non-obvious invariants.
 5. **Scalability First**: New product features must register cleanly as modules via the feature/module registry (`src/renderer/modules/` and `src/core/plugins/`) rather than bloating core components.

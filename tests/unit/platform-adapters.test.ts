@@ -135,6 +135,47 @@ HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\incomplete
       Name: 'Forza Horizon 5',
       InstallLocation: 'C:\\XboxGames\\Forza Horizon 5',
     });
+    const xboxMixed = JSON.stringify([
+      {
+        PackageFamilyName: 'AnthropicPBC.Claude_1234567890',
+        Name: 'Claude',
+        InstallLocation: 'C:\\Program Files\\WindowsApps\\AnthropicPBC.Claude_1.0.0',
+        HasGameConfig: false,
+      },
+      {
+        PackageFamilyName: 'Microsoft.WindowsCalculator_8wekyb3d8bbwe',
+        Name: 'Microsoft.WindowsCalculator',
+        InstallLocation: 'C:\\Program Files\\WindowsApps\\Microsoft.WindowsCalculator_11.0',
+        HasGameConfig: false,
+      },
+      {
+        PackageFamilyName: 'RandomVendor.App_8wekyb3d8bbwe',
+        Name: 'Some Desktop App',
+        InstallLocation: 'C:\\Program Files\\WindowsApps\\RandomVendor.App_1.0',
+        HasGameConfig: false,
+      },
+      {
+        PackageFamilyName: 'TeamCherry.HollowKnight_8wekyb3d8bbwe',
+        Name: 'Hollow Knight',
+        InstallLocation: 'C:\\Program Files\\WindowsApps\\TeamCherry.HollowKnight_1.5',
+        HasGameConfig: true,
+      },
+      {
+        PackageFamilyName: 'AnthropicPBC.Claude_fake',
+        Name: 'Claude',
+        InstallLocation: 'C:\\XboxGames\\Claude',
+        HasGameConfig: true,
+      },
+    ]);
+    expect(parseXboxAppxJson(xboxMixed)).toEqual([
+      {
+        externalId: 'TeamCherry.HollowKnight_8wekyb3d8bbwe',
+        source: 'xbox',
+        title: 'Hollow Knight',
+        installDir: 'C:\\Program Files\\WindowsApps\\TeamCherry.HollowKnight_1.5',
+        executableHints: [],
+      },
+    ]);
     expect(parseXboxAppxJson(xboxSingle)).toHaveLength(1);
     expect(parseXboxAppxJson(JSON.stringify([null, { Name: 'Incomplete' }]))).toEqual([]);
     expect(parseXboxAppxJson('')).toEqual([]);

@@ -24,6 +24,10 @@ export const IPC_CHANNELS = {
   SETTINGS_UPDATE: 'playlog:settings:update',
   DATA_EXPORT: 'playlog:data:export',
   DATA_CLEAR_ALL: 'playlog:data:clear-all',
+  WINDOW_MINIMIZE: 'playlog:window:minimize',
+  WINDOW_TOGGLE_MAXIMIZE: 'playlog:window:toggle-maximize',
+  WINDOW_CLOSE: 'playlog:window:close',
+  WINDOW_IS_MAXIMIZED: 'playlog:window:is-maximized',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -62,6 +66,10 @@ export interface PlaylogApi {
   updateSettings: (patch: Partial<AppSettings>) => Promise<IpcStateSnapshot>;
   exportData: (format: 'json' | 'csv') => Promise<string>;
   clearAllData: () => Promise<IpcStateSnapshot>;
+  minimizeWindow: () => Promise<void>;
+  toggleMaximizeWindow: () => Promise<boolean>;
+  closeWindow: () => Promise<void>;
+  isWindowMaximized: () => Promise<boolean>;
 }
 
 /** Runtime guard checking whether an unknown value is a plain object record. */

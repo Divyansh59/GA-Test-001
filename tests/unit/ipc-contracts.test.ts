@@ -85,6 +85,10 @@ describe('IPC contracts and validators', () => {
       updateSettings: vi.fn(() => Promise.resolve(snap)),
       exportData: vi.fn(() => Promise.resolve('{}')),
       clearAllData: vi.fn(() => Promise.resolve(snap)),
+      minimizeWindow: vi.fn(),
+      toggleMaximizeWindow: vi.fn(() => true),
+      closeWindow: vi.fn(),
+      isWindowMaximized: vi.fn(() => false),
     };
 
     registerIpcHandlers(fakeIpcMain, deps);

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, session } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, session } from 'electron';
 import path from 'node:path';
 import { TrackerEngine } from '../core';
 import {
@@ -39,13 +39,18 @@ function applySecurityHeaders(): void {
 }
 
 function createMainWindow(): BrowserWindow {
+  Menu.setApplicationMenu(null);
+
   const window = new BrowserWindow({
-    width: 1120,
-    height: 720,
+    width: 1200,
+    height: 760,
     minWidth: 900,
     minHeight: 600,
-    backgroundColor: '#0E1013',
-    title: 'Playlog',
+    backgroundColor: '#0B0D12',
+    title: 'PlayLog',
+    frame: false,
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, '../../build/icon.png'),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -228,6 +233,24 @@ async function bootstrap(): Promise<void> {
       }
       return buildSnapshot();
     },
+    minimizeWindow: () => {
+      mainWindow?.minimize();
+    },
+    toggleMaximizeWindow: () => {
+      if (!mainWindow) {
+        return false;
+      }
+      if (mainWindow.isMaximized()) {
+        mainWindow.unmaximize();
+        return false;
+      }
+      mainWindow.maximize();
+      return true;
+    },
+    closeWindow: () => {
+      mainWindow?.close();
+    },
+    isWindowMaximized: () => mainWindow?.isMaximized() ?? false,
   });
 
   startPolling(activePollMs);
