@@ -25,7 +25,7 @@ function XboxMark() {
   );
 }
 
-/** Platform badge with dedicated iconography for Steam, Xbox, Epic, GOG, and Custom. */
+/** Platform badge with dedicated iconography for Steam, Xbox, Epic, GOG, and Standalone. */
 export function PlatformBadge({ source, compact = false }: PlatformBadgeProps) {
   return (
     <span className={`platform-badge platform-badge-${source}${compact ? ' platform-badge-compact' : ''}`}>

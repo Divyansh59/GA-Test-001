@@ -7,7 +7,11 @@ export {
   parseWin32SnapshotLine,
   parseXboxAppxJson,
 } from './windows/launcher-parser';
-export { parseSteamAppManifest, parseSteamLibraryFolders } from './windows/steam-parser';
+export {
+  parseSteamAppManifest,
+  parseSteamLibraryFolders,
+  parseSteamRegistryPath,
+} from './windows/steam-parser';
 export { Win32TrackerAdapter } from './windows/win32-tracker';
 export { WindowsLibraryScanner } from './windows/windows-scanners';
 export { ArtworkCache } from './artwork/artwork-cache';

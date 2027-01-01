@@ -6,7 +6,7 @@ import type { DiscoveredGame } from '../../shared/types';
 import type { LibraryScannerAdapter } from '../interfaces';
 import { parseEpicManifest } from './epic-parser';
 import { parseGogRegistryOutput, parseXboxAppxJson } from './launcher-parser';
-import { parseSteamAppManifest, parseSteamLibraryFolders } from './steam-parser';
+import { parseSteamAppManifest, parseSteamLibraryFolders, parseSteamRegistryPath } from './steam-parser';
 
 const execFileAsync = promisify(execFile);
 
@@ -15,11 +15,25 @@ const execFileAsync = promisify(execFile);
  * All external invocations use static argv arrays (zero string interpolation) with bounded timeouts.
  */
 const STATIC_XBOX_COMMAND =
-  "Get-AppxPackage -PackageTypeFilter Main | Where-Object { $_.InstallLocation -and ( ($_.InstallLocation -like '*\\XboxGames\\*') -or (Test-Path -LiteralPath (Join-Path $_.InstallLocation 'MicrosoftGame.config')) ) } | ForEach-Object { [pscustomobject]@{ PackageFamilyName = $_.PackageFamilyName; Name = $_.Name; InstallLocation = $_.InstallLocation; HasGameConfig = (Test-Path -LiteralPath (Join-Path $_.InstallLocation 'MicrosoftGame.config')) } } | ConvertTo-Json -Compress";
+  "Get-AppxPackage -PackageTypeFilter Main -ErrorAction SilentlyContinue | Where-Object { $_.InstallLocation -and (-not $_.IsFramework) -and (-not $_.IsResourcePackage) -and (-not $_.IsBundle) -and (-not $_.NonRemovable) -and ($_.SignatureKind -ne 'System') } | ForEach-Object { $loc = $_.InstallLocation; $cfgRoot = Join-Path $loc 'MicrosoftGame.config'; $cfgContent = Join-Path $loc 'Content\\MicrosoftGame.config'; $cfgPath = $null; if (Test-Path -LiteralPath $cfgRoot -ErrorAction SilentlyContinue) { $cfgPath = $cfgRoot } elseif (Test-Path -LiteralPath $cfgContent -ErrorAction SilentlyContinue) { $cfgPath = $cfgContent }; $hasGameConfig = $false; $hasAppxGame = $false; $displayName = $null; $exeRel = $null; if ($cfgPath) { $raw = Get-Content -LiteralPath $cfgPath -Raw -ErrorAction SilentlyContinue; if ($raw -and ($raw -match '<Game[\\s>]')) { $hasGameConfig = $true; if ($raw -match 'DefaultDisplayName\\s*=\\s*\"([^\"]+)\"') { $cand = $Matches[1].Trim(); if ($cand -and ($cand -notmatch '^ms-resource:')) { $displayName = $cand } }; if ($raw -match '<Executable[^>]*\\bName\\s*=\\s*\"([^\"]+)\"') { $exeRel = $Matches[1].Trim() } } }; if (-not $hasGameConfig) { $appx = Join-Path $loc 'AppxManifest.xml'; if (Test-Path -LiteralPath $appx -ErrorAction SilentlyContinue) { $appxRaw = Get-Content -LiteralPath $appx -Raw -ErrorAction SilentlyContinue; if ($appxRaw -and (($appxRaw -match 'Category\\s*=\\s*\"games\"') -or ($appxRaw -match 'Name\\s*=\\s*\"com\\.microsoft\\.windows\\.game\"'))) { $hasAppxGame = $true } } }; if ($hasGameConfig -or $hasAppxGame) { $cfgDir = if ($cfgPath) { Split-Path -Parent $cfgPath } else { $loc }; [pscustomobject]@{ PackageFamilyName = $_.PackageFamilyName; Name = if ($displayName) { $displayName } else { $_.Name }; InstallLocation = $loc; HasGameConfig = $hasGameConfig; HasAppxGameMarker = $hasAppxGame; GameConfigDir = $cfgDir; Executable = $exeRel; IsFramework = [bool]$_.IsFramework; IsResourcePackage = [bool]$_.IsResourcePackage; IsBundle = [bool]$_.IsBundle; NonRemovable = [bool]$_.NonRemovable; SignatureKind = \"$($_.SignatureKind)\" } } } | ConvertTo-Json -Compress";
+
+async function findSteamRoot(): Promise<string> {
+  const programFilesX86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)';
+  const fallback = path.win32.join(programFilesX86, 'Steam');
+  try {
+    const { stdout } = await execFileAsync(
+      'reg.exe',
+      ['query', 'HKCU\\SOFTWARE\\Valve\\Steam', '/v', 'SteamPath'],
+      { timeout: 3_000, windowsHide: true, maxBuffer: 65_536 },
+    );
+    return parseSteamRegistryPath(stdout) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 async function scanSteamGames(): Promise<DiscoveredGame[]> {
-  const programFilesX86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)';
-  const steamRoot = path.win32.join(programFilesX86, 'Steam');
+  const steamRoot = await findSteamRoot();
   const libraryPaths = new Set<string>([steamRoot]);
 
   try {
@@ -106,7 +120,7 @@ async function scanXboxGames(): Promise<DiscoveredGame[]> {
     const { stdout } = await execFileAsync(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-Command', STATIC_XBOX_COMMAND],
-      { timeout: 8_000, windowsHide: true, maxBuffer: 1_048_576 },
+      { timeout: 12_000, windowsHide: true, maxBuffer: 1_048_576 },
     );
     return parseXboxAppxJson(stdout);
   } catch {
