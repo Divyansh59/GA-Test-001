@@ -15,7 +15,7 @@ const execFileAsync = promisify(execFile);
  * All external invocations use static argv arrays (zero string interpolation) with bounded timeouts.
  */
 const STATIC_XBOX_COMMAND =
-  "Get-AppxPackage -PackageTypeFilter Main | Where-Object { $_.InstallLocation -like '*\\XboxGames\\*' -or $_.InstallLocation -like '*\\WindowsApps\\*' } | Select-Object PackageFamilyName, Name, InstallLocation | ConvertTo-Json -Compress";
+  "Get-AppxPackage -PackageTypeFilter Main | Where-Object { $_.InstallLocation -and ( ($_.InstallLocation -like '*\\XboxGames\\*') -or (Test-Path -LiteralPath (Join-Path $_.InstallLocation 'MicrosoftGame.config')) ) } | ForEach-Object { [pscustomobject]@{ PackageFamilyName = $_.PackageFamilyName; Name = $_.Name; InstallLocation = $_.InstallLocation; HasGameConfig = (Test-Path -LiteralPath (Join-Path $_.InstallLocation 'MicrosoftGame.config')) } } | ConvertTo-Json -Compress";
 
 async function scanSteamGames(): Promise<DiscoveredGame[]> {
   const programFilesX86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)';

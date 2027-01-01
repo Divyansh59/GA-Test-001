@@ -34,6 +34,13 @@ const api: PlaylogApi = {
     ipcRenderer.invoke('playlog:data:export', format) as Promise<string>,
   clearAllData: (): Promise<IpcStateSnapshot> =>
     ipcRenderer.invoke('playlog:data:clear-all') as Promise<IpcStateSnapshot>,
+  minimizeWindow: (): Promise<void> =>
+    ipcRenderer.invoke('playlog:window:minimize') as Promise<void>,
+  toggleMaximizeWindow: (): Promise<boolean> =>
+    ipcRenderer.invoke('playlog:window:toggle-maximize') as Promise<boolean>,
+  closeWindow: (): Promise<void> => ipcRenderer.invoke('playlog:window:close') as Promise<void>,
+  isWindowMaximized: (): Promise<boolean> =>
+    ipcRenderer.invoke('playlog:window:is-maximized') as Promise<boolean>,
 };
 
 contextBridge.exposeInMainWorld('playlogApi', api);

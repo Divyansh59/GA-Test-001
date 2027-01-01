@@ -22,17 +22,18 @@ It is intentionally architected with clean module, storage, and platform adapter
 
 ## 2. Core User Flows & UI/UX Architecture
 
-### Aesthetic & Design System
-- **Tone**: Quiet, focused, utility-first — inspired by precision time-tracking tools and clean library launchers.
-- **Palette**:
-  - Background: Obsidian slate (`#0E1013`), elevated surface (`#15181E`), subtle hairline border (`rgba(255, 255, 255, 0.08)`).
-  - Text: Primary (`#F2F4F7`), secondary (`#98A2B3`), muted (`#667085`).
-  - Active accent: Crisp emerald (`#34D399`) for live active tracking; warm amber (`#F59E0B`) for paused/idle state; neutral slate for inactive.
-  - Zero banned tropes: no purple-on-dark gradients, no glowing borders, no gradient headline text, no pulsing header pills, no grid/mesh backgrounds, no over-nested cards.
-- **Typography**:
-  - UI: `Inter`, system sans-serif fallback.
-  - Timers / stats: `JetBrains Mono` / monospace with `font-variant-numeric: tabular-nums`.
-- **Layout**: Slim left navigation rail (`Overview`, `Library`, `Sessions`, `Settings`) + calm single-column/two-column main canvas. Responsive from `900×600` desktop window up to wide monitors.
+### Aesthetic & Design System (PlayLog v2 — Approved Redesign)
+- **Tone**: Premium, cinematic dark gaming dashboard with Windows 11 Fluent Design influences, bento grid layout, and an 8-point spacing system.
+- **Palette (WCAG AA verified)**:
+  - Canvas: charcoal (`#0B0D12`), Surface: (`#151922`), Elevated: (`#1D2330`), hairline border (`rgba(255, 255, 255, 0.08)`).
+  - Text: Primary (`#F4F6FA`, `16.26:1`), secondary (`#A7B0C2`, `8.07:1`), muted (`#8490A6`, `5.46:1`).
+  - Accents: Violet (`#7C5CFF` borders/bars/icons, `#6A48F5` button fill `5.44:1` with white, `#9B84FF` link text `5.98:1`), mint (`#34D399`, `9.15:1`) for live tracking, amber (`#F59E0B`, `8.19:1`) for paused/idle.
+- **Typography (offline-bundled via `@fontsource/*`)**:
+  - Headings: `Space Grotesk`.
+  - Body / UI: `Inter`.
+  - Timers / stats: `JetBrains Mono` with `font-variant-numeric: tabular-nums`.
+- **Imagery & Chrome**: Custom frameless PlayLog title bar (replaces default Electron menu bar), custom app icon (`build/icon.png` + `build/icon.ico`), `lucide-react` icons, platform badges (`Steam`, `Xbox`, `Epic`, `GOG`, `Custom`), game cover art with seeded fallbacks, blurred hero backdrop on Now Playing, skeleton loaders, unclipped 7-day chart labels with friendly empty state, visible `:focus-visible` states.
+- **Layout**: Frameless title bar + slim left navigation rail (`Overview`, `Library`, `Sessions`, `Settings`) + responsive bento grid canvas (`900×600` up to wide monitors).
 
 ### Views (v1)
 

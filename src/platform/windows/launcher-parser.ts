@@ -35,9 +35,52 @@ export function parseGogRegistryOutput(stdout: string): DiscoveredGame[] {
   return games;
 }
 
+const NON_GAME_XBOX_PATTERNS = [
+  /claude/i,
+  /anthropic/i,
+  /chatgpt/i,
+  /openai/i,
+  /whatsapp/i,
+  /spotify/i,
+  /discord/i,
+  /slack/i,
+  /notion/i,
+  /telegram/i,
+  /copilot/i,
+  /onedrive/i,
+  /office/i,
+  /teams/i,
+  /windowsstore/i,
+  /windowsterminal/i,
+  /windowscalculator/i,
+  /windowsnotepad/i,
+  /windowsphotos/i,
+  /windowscamera/i,
+  /windowssoundrecorder/i,
+  /screensketch/i,
+  /snippingtool/i,
+  /desktopappinstaller/i,
+  /xboxgamingoverlay/i,
+  /xboxidentityprovider/i,
+  /xboxspeechtotextoverlay/i,
+  /gamingapp/i,
+  /microsoftedge/i,
+  /paint$/i,
+];
+
+function isValidXboxGame(packageFamilyName: string, name: string, installDir: string, hasGameConfig: boolean): boolean {
+  const combined = `${packageFamilyName} ${name}`;
+  if (NON_GAME_XBOX_PATTERNS.some((pattern) => pattern.test(combined))) {
+    return false;
+  }
+  const normalizedDir = installDir.replaceAll('/', '\\').toLowerCase();
+  return hasGameConfig || normalizedDir.includes('\\xboxgames\\');
+}
+
 /**
  * Pure parser for JSON output from static PowerShell Xbox `Get-AppxPackage` query.
  * Handles single-object or array JSON emitted by Windows PowerShell `ConvertTo-Json`.
+ * Excludes non-game MSIX/Store desktop apps (e.g. Claude, Spotify, Calculator).
  */
 export function parseXboxAppxJson(stdout: string): DiscoveredGame[] {
   const trimmed = stdout.trim();
@@ -61,7 +104,8 @@ export function parseXboxAppxJson(stdout: string): DiscoveredGame[] {
     const id = typeof item['PackageFamilyName'] === 'string' ? item['PackageFamilyName'].trim() : '';
     const title = typeof item['Name'] === 'string' ? item['Name'].trim() : '';
     const installDir = typeof item['InstallLocation'] === 'string' ? item['InstallLocation'].trim() : '';
-    if (id && title && installDir) {
+    const hasGameConfig = item['HasGameConfig'] === true;
+    if (id && title && installDir && isValidXboxGame(id, title, installDir, hasGameConfig)) {
       games.push({
         externalId: id,
         source: 'xbox',
