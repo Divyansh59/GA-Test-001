@@ -93,8 +93,8 @@ export function StatsView({ snapshot, nowMs, onSelectGame }: StatsViewProps) {
       {/* Chapter 1: Warm Cream Paper Story Hero */}
       <section className="story-band story-band-cream">
         <svg className="story-doodle story-doodle-right" viewBox="0 0 120 90" fill="none" aria-hidden="true">
-          <path d="M12 68C32 18 60 82 104 26" stroke="#b5a38d" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="4 5" />
-          <path d="M88 18L90 25L97 27L90 29L88 36L86 29L79 27L86 25L88 18Z" stroke="#9d8d78" strokeWidth="1.4" fill="none" />
+          <path d="M12 68C32 18 60 82 104 26" stroke="var(--hairline-strong)" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="4 5" />
+          <path d="M88 18L90 25L97 27L90 29L88 36L86 29L79 27L86 25L88 18Z" stroke="var(--retro-marigold)" strokeWidth="1.4" fill="none" />
         </svg>
 
         <div className="story-inner">

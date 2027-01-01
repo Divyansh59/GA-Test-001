@@ -9,22 +9,22 @@ export function getGameToneIndex(gameId: string): number {
   return hash % 6;
 }
 
-/** Curated readable serif-room palette accents matching each tone index (WCAG AA on #12100e). */
+/** Clean, saturated retro palette accents matching each tone index (WCAG AA on #050506). */
 export const ROOM_ACCENTS: readonly string[] = [
-  '#d9b26f', // warm brass
-  '#8eb8c8', // muted slate sky
-  '#d6937e', // dusty terracotta
-  '#9abca0', // soft sage
-  '#c5a5cb', // vintage plum
-  '#d1b99a', // warm parchment
+  '#ffc233', // marigold
+  '#3bc9ff', // sky
+  '#ff5c5c', // coral
+  '#3dffa8', // mint
+  '#a98bff', // violet
+  '#ffc233', // marigold
 ];
 
 export function getGameAccentColor(game: GameRecord | null): string {
   if (!game) {
-    return ROOM_ACCENTS[0] ?? '#d9b26f';
+    return ROOM_ACCENTS[0] ?? '#ffc233';
   }
   const idx = getGameToneIndex(game.id);
-  return ROOM_ACCENTS[idx] ?? '#d9b26f';
+  return ROOM_ACCENTS[idx] ?? '#ffc233';
 }
 
 export function getGameSourceLabel(source: GameSource): string {

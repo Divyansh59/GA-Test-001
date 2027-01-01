@@ -1,38 +1,81 @@
-/* The Collector's Shelf — Design Tokens (warm retro-modern room, film grain, adaptive art tints) */
+/* The Collector's Shelf — Polished Black & Retro Accents Design Tokens (zero grain, WCAG AA verified) */
 :root {
   color-scheme: dark;
 
-  /* Room Palette (warm archival walnut & dark linen, not cold blue-black) */
-  --room-bg: #12100e;
-  --room-surface: #191613;
-  --room-deep: #0b0a08;
-  --shelf-wood-top: #3e3124;
-  --shelf-wood-face: #281f17;
-  --shelf-wood-edge: #5a4632;
+  /* Polished Black Surfaces */
+  --room-bg: #050506;
+  --room-surface: #0e0e11;
+  --room-hover: #17171b;
+  --room-deep: #050506;
+  --room-topbar-top: rgba(5, 5, 6, 0.9);
+  --room-topbar-mid: rgba(5, 5, 6, 0.48);
+  --room-topbar-solid: rgba(5, 5, 6, 0.96);
+  --room-overlay: rgba(5, 5, 6, 0.84);
+  --room-scrim-strong: rgba(5, 5, 6, 0.78);
+  --room-scrim-mid: rgba(5, 5, 6, 0.22);
+  --room-scrim-soft: rgba(5, 5, 6, 0.08);
+  --room-ribbon-bg: rgba(5, 5, 6, 0.92);
 
-  /* Archival Paper Surfaces (Stats story & Sessions memory journal) */
-  --paper-cream: #f4eee1;
-  --paper-sage: #e6ece2;
-  --paper-blush: #f0e6de;
-  --paper-ink: #241f1a;
-  --paper-ink-soft: #574e45;
-  --paper-rule: rgba(36, 31, 26, 0.16);
+  /* Glossy Black Shelf */
+  --shelf-gloss-top: #1d1d23;
+  --shelf-gloss-face: #0a0a0d;
+  --shelf-gloss-bottom: #050506;
+  --shelf-gloss-edge: #626270;
 
-  /* Ink on Dark Room (WCAG AA/AAA verified) */
-  --ink-primary: #f6f1e7;   /* 16.5:1 AAA on #12100e */
-  --ink-secondary: #c9c0b1; /* 10.2:1 AAA on #12100e */
-  --ink-muted: #9c9282;     /*  6.0:1 AA  on #12100e */
+  /* Neutral Dividers & Hairlines */
+  --hairline: #2a2a31;
+  --hairline-strong: #3e3e48;
 
-  /* Hairlines & Quiet Rules */
-  --hairline: rgba(246, 241, 231, 0.14);
-  --hairline-strong: rgba(246, 241, 231, 0.28);
+  /* Flip Clock Surfaces */
+  --flip-top: #16161b;
+  --flip-mid: #0e0e11;
+  --flip-bot: #09090c;
 
-  /* Adaptive Accent (dynamically shifted by active game's official art) */
-  --accent-hue: 38;
-  --accent: #d9b26f;
-  --accent-live: #7ecba1;
-  --accent-idle: #e8b65a;
-  --accent-danger: #d96b5c;
+  /* Clean Ivory Surface (Ticket Stubs & Cassette Label only) */
+  --ticket-ivory: #fafaf7;
+  --ticket-ink: #0e0e11;        /* 18.6:1 AAA on #fafaf7 */
+  --ticket-ink-soft: #4a4a55;   /*  8.4:1 AAA on #fafaf7 */
+  --ticket-rule: #d4d4dc;
+  --ticket-thumb-bg: #e6e6ec;
+  --ticket-danger-ink: #b82828; /*  5.6:1 AA  on #fafaf7 */
+
+  /* Primary Text on Polished Black */
+  --ink-primary: #fafaf7;       /* 19.5:1 AAA on #050506 */
+  --ink-secondary: #b8b8c2;     /* 10.3:1 AAA on #050506 */
+  --ink-muted: #9696a4;         /*  6.6:1 AA  on #050506 */
+  --ink-on-accent: #050506;
+
+  /* Bright Retro Accents (crisp, zero neon glow) */
+  --retro-coral: #ff5c5c;       /*  6.5:1 AA  on #050506 */
+  --retro-marigold: #ffc233;    /* 12.1:1 AAA on #050506 */
+  --retro-mint: #3dffa8;        /* 14.4:1 AAA on #050506 */
+  --retro-sky: #3bc9ff;         /* 10.5:1 AAA on #050506 */
+  --retro-violet: #a98bff;      /*  7.3:1 AAA on #050506 */
+
+  /* Semantic Role Tokens */
+  --accent: var(--retro-marigold);
+  --accent-tab: var(--retro-marigold);
+  --accent-label: var(--retro-marigold);
+  --accent-live: var(--retro-mint);
+  --accent-idle: var(--retro-marigold);
+  --accent-danger: var(--retro-coral);
+  --accent-danger-tint: rgba(255, 92, 92, 0.14);
+  --accent-danger-border: rgba(255, 92, 92, 0.48);
+  --accent-live-border: rgba(61, 255, 168, 0.48);
+  --accent-marigold-underline: rgba(255, 194, 51, 0.5);
+
+  /* Case Edge / Spine Sheen Neutral Highlights */
+  --case-edge-light: rgba(250, 250, 247, 0.18);
+  --case-edge-shadow: rgba(0, 0, 0, 0.42);
+  --shadow-case: rgba(0, 0, 0, 0.62);
+  --shadow-case-hover: rgba(0, 0, 0, 0.78);
+  --shadow-ledge: rgba(0, 0, 0, 0.72);
+  --cassette-screw: #4c4c58;
+  --tape-track-bg: #17171b;
+  --reel-ring: #b8b8c2;
+  --thumb-dark-bg: #17171b;
+  --sleeve-surface-hi: #141418;
+  --sleeve-surface-lo: #0a0a0d;
 
   /* Typography (offline-bundled via @fontsource/*) */
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;

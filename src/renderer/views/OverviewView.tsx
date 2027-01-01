@@ -148,9 +148,7 @@ export function OverviewView({
         >
           {heroUrl ? (
             <img src={heroUrl} alt="" className="hero-backdrop-img" />
-          ) : (
-            <div className="hero-backdrop-grain" />
-          )}
+          ) : null}
         </div>
         <div className="hero-vignette" aria-hidden="true" />
 

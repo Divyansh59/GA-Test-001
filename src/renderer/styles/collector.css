@@ -1,6 +1,6 @@
 /* ============================================================================
    The Collector's Shelf — PlayLog Stage 2 Stylesheet
-   Retro-modern physical game collection room. Zero bento grids, zero rounded
+   Polished black retro-modern collection shelf. Zero grain, zero brown, zero bento grids, zero rounded
    SaaS cards, zero glassmorphism, zero neo-brutalism, zero neon glows.
    ============================================================================ */
 
@@ -25,16 +25,6 @@ body,
   overflow-x: hidden;
 }
 
-/* Subtle analog film grain across the room */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 900;
-  opacity: 0.032;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-}
 
 button,
 input,
@@ -88,14 +78,14 @@ button {
   align-items: center;
   justify-content: space-between;
   padding: 0 24px 0 28px;
-  background: linear-gradient(180deg, rgba(11, 10, 8, 0.86) 0%, rgba(11, 10, 8, 0.42) 72%, rgba(11, 10, 8, 0) 100%);
+  background: linear-gradient(180deg, var(--room-topbar-top) 0%, var(--room-topbar-mid) 72%, transparent 100%);
   -webkit-app-region: drag;
   transition: background var(--dur-fast) var(--ease-collector);
 }
 
 [data-page-tone='light'] .collector-topbar {
-  background: rgba(18, 16, 14, 0.94);
-  border-bottom: 1px solid rgba(246, 241, 231, 0.12);
+  background: var(--room-topbar-solid);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .topbar-left,
@@ -135,7 +125,7 @@ button {
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.01em;
-  color: rgba(246, 241, 231, 0.68);
+  color: var(--ink-secondary);
   transition: color var(--dur-fast) var(--ease-collector);
 }
 
@@ -154,7 +144,7 @@ button {
   right: 0;
   bottom: 0;
   height: 1.5px;
-  background: var(--accent);
+  background: var(--accent-tab);
 }
 
 .topbar-status {
@@ -203,13 +193,13 @@ button {
 }
 
 .win-control-btn:hover {
-  background: rgba(246, 241, 231, 0.12);
+  background: var(--hairline);
   color: var(--ink-primary);
 }
 
 .win-control-close:hover {
-  background: #b84238;
-  color: #ffffff;
+  background: var(--retro-coral);
+  color: var(--ink-on-accent);
 }
 
 .collector-main {
@@ -239,12 +229,12 @@ button {
 
 .collector-btn-primary {
   background: var(--ink-primary);
-  color: var(--room-deep);
+  color: var(--ink-on-accent);
 }
 
 .collector-btn-primary:hover {
-  background: var(--accent);
-  color: var(--room-deep);
+  background: var(--retro-marigold);
+  color: var(--ink-on-accent);
 }
 
 .collector-btn-ghost {
@@ -255,7 +245,7 @@ button {
 
 .collector-btn-ghost:hover {
   border-color: var(--ink-primary);
-  background: rgba(246, 241, 231, 0.06);
+  background: var(--room-hover);
 }
 
 .collector-btn-quiet {
@@ -273,13 +263,13 @@ button {
 
 .collector-btn-danger-quiet {
   background: transparent;
-  color: #ee9082;
-  border-color: rgba(217, 107, 92, 0.38);
+  color: var(--retro-coral);
+  border-color: var(--accent-danger-border);
 }
 
 .collector-btn-danger-quiet:hover {
-  background: rgba(217, 107, 92, 0.14);
-  color: #ffd6d0;
+  background: var(--accent-danger-tint);
+  color: var(--ink-primary);
 }
 
 .quiet-link {
@@ -308,7 +298,7 @@ button {
   font-size: inherit;
   color: var(--accent);
   text-decoration: underline;
-  text-decoration-color: rgba(217, 178, 111, 0.45);
+  text-decoration-color: var(--accent-marigold-underline);
   text-underline-offset: 3px;
 }
 
@@ -319,12 +309,12 @@ button {
 /* ----------------------------------------------------------------------------
    Archival Clothbound Sleeve Fallback Tones (when official art isn't cached yet)
    ---------------------------------------------------------------------------- */
-.sleeve-tone-0 { background: linear-gradient(155deg, #2b241d, #171310); }
-.sleeve-tone-1 { background: linear-gradient(155deg, #1d2a30, #11181c); }
-.sleeve-tone-2 { background: linear-gradient(155deg, #33221d, #1a1210); }
-.sleeve-tone-3 { background: linear-gradient(155deg, #1f2b22, #111813); }
-.sleeve-tone-4 { background: linear-gradient(155deg, #2a2230, #161119); }
-.sleeve-tone-5 { background: linear-gradient(155deg, #2e2a21, #181611); }
+.sleeve-tone-0 { background: linear-gradient(155deg, var(--sleeve-surface-hi), var(--sleeve-surface-lo)); border-top: 2px solid var(--retro-marigold); }
+.sleeve-tone-1 { background: linear-gradient(155deg, var(--sleeve-surface-hi), var(--sleeve-surface-lo)); border-top: 2px solid var(--retro-sky); }
+.sleeve-tone-2 { background: linear-gradient(155deg, var(--sleeve-surface-hi), var(--sleeve-surface-lo)); border-top: 2px solid var(--retro-coral); }
+.sleeve-tone-3 { background: linear-gradient(155deg, var(--sleeve-surface-hi), var(--sleeve-surface-lo)); border-top: 2px solid var(--retro-mint); }
+.sleeve-tone-4 { background: linear-gradient(155deg, var(--sleeve-surface-hi), var(--sleeve-surface-lo)); border-top: 2px solid var(--retro-violet); }
+.sleeve-tone-5 { background: linear-gradient(155deg, var(--sleeve-surface-hi), var(--sleeve-surface-lo)); border-top: 2px solid var(--retro-marigold); }
 
 /* ----------------------------------------------------------------------------
    HOME — Edge-to-Edge Hero Key Art + Flip Clock + Collector's Shelf
@@ -360,20 +350,13 @@ button {
   display: block;
 }
 
-.hero-backdrop-grain {
-  width: 100%;
-  height: 100%;
-  background:
-    radial-gradient(ellipse at 72% 38%, rgba(217, 178, 111, 0.14), transparent 56%),
-    radial-gradient(ellipse at 22% 80%, rgba(11, 10, 8, 0.6), transparent 62%);
-}
 
 .hero-vignette {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(18, 16, 14, 0.56) 0%, rgba(18, 16, 14, 0.18) 38%, rgba(18, 16, 14, 0.86) 82%, var(--room-bg) 100%),
-    linear-gradient(90deg, rgba(18, 16, 14, 0.78) 0%, rgba(18, 16, 14, 0.25) 54%, rgba(18, 16, 14, 0.58) 100%);
+    linear-gradient(180deg, var(--room-scrim-strong) 0%, var(--room-scrim-soft) 38%, var(--room-scrim-strong) 84%, var(--room-bg) 100%),
+    linear-gradient(90deg, var(--room-scrim-strong) 0%, var(--room-scrim-mid) 52%, var(--room-scrim-mid) 100%);
   pointer-events: none;
 }
 
@@ -412,7 +395,7 @@ button {
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-label);
 }
 
 .hero-center-band {
@@ -497,13 +480,13 @@ button {
   position: relative;
   width: clamp(36px, 3.8vw, 50px);
   height: clamp(54px, 5.6vw, 72px);
-  background: linear-gradient(180deg, #25201b 0%, #1c1814 49%, #14110e 51%, #1b1713 100%);
-  border: 1px solid rgba(246, 241, 231, 0.14);
+  background: linear-gradient(180deg, var(--flip-top) 0%, var(--flip-mid) 49%, var(--flip-bot) 51%, var(--flip-mid) 100%);
+  border: 1px solid var(--hairline);
   border-radius: 3px;
   display: grid;
   place-items: center;
   overflow: hidden;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 8px 18px var(--shadow-case), inset 0 1px 0 var(--case-edge-light);
   animation: flapTick 260ms var(--ease-collector);
 }
 
@@ -524,7 +507,7 @@ button {
   right: 0;
   top: 50%;
   height: 1.5px;
-  background: rgba(11, 10, 8, 0.9);
+  background: var(--room-bg);
   z-index: 2;
 }
 
@@ -532,7 +515,7 @@ button {
   font-family: var(--font-mono);
   font-size: clamp(28px, 3.1vw, 42px);
   font-weight: 500;
-  color: var(--ink-primary);
+  color: var(--accent-live);
   line-height: 1;
   position: relative;
   z-index: 1;
@@ -630,15 +613,16 @@ button {
 
 .walnut-ledge-top {
   height: 12px;
-  background: linear-gradient(180deg, var(--shelf-wood-edge) 0%, var(--shelf-wood-top) 100%);
+  background: linear-gradient(180deg, var(--shelf-gloss-top) 0%, var(--shelf-gloss-face) 100%);
+  border-top: 1px solid var(--shelf-gloss-edge);
   transform: perspective(600px) rotateX(28deg);
   transform-origin: bottom;
 }
 
 .walnut-ledge-face {
   height: 12px;
-  background: linear-gradient(180deg, var(--shelf-wood-face) 0%, #17120d 100%);
-  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.58);
+  background: linear-gradient(180deg, var(--shelf-gloss-face) 0%, var(--shelf-gloss-bottom) 100%);
+  box-shadow: 0 18px 30px var(--shadow-ledge);
 }
 
 /* Upright Physical Game Case */
@@ -661,16 +645,16 @@ button {
   aspect-ratio: 3 / 4;
   border-radius: 2px;
   overflow: hidden;
-  background: #1a1612;
+  background: var(--room-surface);
   transform-style: preserve-3d;
   transition: transform var(--dur-med) var(--ease-collector), box-shadow var(--dur-med) var(--ease-collector);
-  box-shadow: -3px 10px 22px rgba(0, 0, 0, 0.55);
+  box-shadow: -3px 10px 22px var(--shadow-case);
 }
 
 .game-case:hover .game-case-body,
 .game-case:focus-visible .game-case-body {
   transform: translateY(-10px) rotateY(-9deg) rotateX(2deg);
-  box-shadow: 8px 22px 34px rgba(0, 0, 0, 0.65);
+  box-shadow: 8px 22px 34px var(--shadow-case-hover);
 }
 
 .game-case:active .game-case-body {
@@ -684,7 +668,7 @@ button {
   bottom: 0;
   width: 8px;
   z-index: 3;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0%, rgba(0, 0, 0, 0.28) 55%, transparent 100%);
+  background: linear-gradient(90deg, var(--case-edge-light) 0%, var(--case-edge-shadow) 55%, transparent 100%);
   pointer-events: none;
 }
 
@@ -693,7 +677,7 @@ button {
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.12) 0%, transparent 32%, transparent 72%, rgba(0, 0, 0, 0.22) 100%);
+  background: linear-gradient(125deg, var(--case-edge-light) 0%, transparent 32%, transparent 72%, var(--case-edge-shadow) 100%);
   opacity: 0.7;
   transition: opacity var(--dur-med) var(--ease-collector);
 }
@@ -716,7 +700,7 @@ button {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border: 1px solid rgba(246, 241, 231, 0.14);
+  border: 1px solid var(--hairline);
 }
 
 .sleeve-live {
@@ -728,7 +712,7 @@ button {
   font-size: 9px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(246, 241, 231, 0.56);
+  color: var(--ink-secondary);
 }
 
 .sleeve-center {
@@ -749,7 +733,7 @@ button {
   font-style: italic;
   font-size: 46px;
   font-weight: 400;
-  color: rgba(246, 241, 231, 0.22);
+  color: var(--hairline-strong);
 }
 
 .sleeve-title {
@@ -767,8 +751,8 @@ button {
   top: 0;
   z-index: 4;
   padding: 5px 10px;
-  background: rgba(18, 16, 14, 0.9);
-  border-bottom: 1px solid rgba(126, 203, 161, 0.35);
+  background: var(--room-ribbon-bg);
+  border-bottom: 1px solid var(--accent-live-border);
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.1em;
@@ -850,7 +834,7 @@ button {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-label);
   margin-bottom: 6px;
 }
 
@@ -924,7 +908,7 @@ button {
 }
 
 .library-search-input:focus {
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--accent-tab);
   outline: none;
 }
 
@@ -971,7 +955,7 @@ button {
   right: 0;
   bottom: 0;
   height: 1.5px;
-  background: var(--accent);
+  background: var(--accent-tab);
 }
 
 .library-right-controls {
@@ -1013,7 +997,7 @@ button {
 
 .mode-btn-active {
   color: var(--ink-primary);
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--accent-tab);
 }
 
 .cover-wall {
@@ -1041,7 +1025,7 @@ button {
   width: 64px;
   min-width: 64px;
   height: 300px;
-  border: 1px solid rgba(246, 241, 231, 0.16);
+  border: 1px solid var(--hairline);
   border-radius: 2px;
   padding: 14px 8px;
   display: flex;
@@ -1050,7 +1034,7 @@ button {
   justify-content: space-between;
   overflow: hidden;
   transition: transform var(--dur-med) var(--ease-collector), width var(--dur-med) var(--ease-collector), min-width var(--dur-med) var(--ease-collector);
-  box-shadow: -2px 6px 14px rgba(0, 0, 0, 0.5);
+  box-shadow: -2px 6px 14px var(--shadow-case);
 }
 
 .game-spine:hover,
@@ -1117,13 +1101,15 @@ button {
 }
 
 .story-band-cream {
-  background: var(--paper-cream);
-  color: var(--paper-ink);
+  background: var(--room-bg);
+  color: var(--ink-primary);
 }
 
 .story-band-sage {
-  background: var(--paper-sage);
-  color: var(--paper-ink);
+  background: var(--room-surface);
+  color: var(--ink-primary);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
   padding-top: 72px;
 }
 
@@ -1158,7 +1144,7 @@ button {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--paper-ink-soft);
+  color: var(--accent-label);
   margin-bottom: 14px;
 }
 
@@ -1168,7 +1154,7 @@ button {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-label);
   margin-bottom: 10px;
 }
 
@@ -1186,7 +1172,7 @@ button {
   font-style: italic;
   font-weight: 600;
   font-family: var(--font-display);
-  border-bottom: 2px solid rgba(36, 31, 26, 0.25);
+  border-bottom: 2px solid var(--retro-mint);
 }
 
 .story-subhead {
@@ -1208,20 +1194,20 @@ button {
 .story-copy {
   margin: 22px 0 0;
   font-size: 17px;
-  color: var(--paper-ink-soft);
+  color: var(--ink-secondary);
   max-width: 600px;
 }
 
 .story-copy-sm {
   margin: 0 0 28px;
   font-size: 14px;
-  color: var(--paper-ink-soft);
+  color: var(--ink-secondary);
 }
 
 .story-inline-facts {
   margin-top: 44px;
   padding-top: 24px;
-  border-top: 1px solid var(--paper-rule);
+  border-top: 1px solid var(--hairline);
   display: flex;
   gap: clamp(32px, 6vw, 72px);
   flex-wrap: wrap;
@@ -1232,13 +1218,13 @@ button {
   font-family: var(--font-display);
   font-size: 32px;
   font-weight: 500;
-  color: var(--paper-ink);
+  color: var(--ink-primary);
 }
 
 .story-fact-lbl {
   display: block;
   font-size: 12px;
-  color: var(--paper-ink-soft);
+  color: var(--ink-secondary);
   margin-top: 2px;
 }
 
@@ -1246,11 +1232,12 @@ button {
 .cassette-shell {
   position: relative;
   max-width: 820px;
-  background: #2f2a25;
+  background: var(--room-surface);
+  border: 1px solid var(--hairline);
   color: var(--ink-primary);
   border-radius: 6px;
   padding: 20px 22px 16px;
-  box-shadow: 0 20px 44px rgba(36, 31, 26, 0.2);
+  box-shadow: 0 20px 44px var(--shadow-ledge);
 }
 
 .cassette-screw {
@@ -1259,14 +1246,14 @@ button {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #61584f;
+  background: var(--cassette-screw);
 }
 .cassette-screw-tl { left: 10px; }
 .cassette-screw-tr { right: 10px; }
 
 .cassette-label {
-  background: #f5efe2;
-  color: var(--paper-ink);
+  background: var(--ticket-ivory);
+  color: var(--ticket-ink);
   border-radius: 3px;
   padding: 14px 18px 18px;
 }
@@ -1282,16 +1269,16 @@ button {
 }
 
 .cassette-side { font-weight: 600; }
-.cassette-total { color: var(--paper-ink-soft); }
+.cassette-total { color: var(--ticket-ink-soft); }
 
 .cassette-rule {
   height: 2px;
   margin: 10px 0 14px;
-  background: linear-gradient(90deg, #b86c4f 0%, #c89d54 50%, #6e8f77 100%);
+  background: linear-gradient(90deg, var(--retro-coral) 0%, var(--retro-marigold) 25%, var(--retro-mint) 50%, var(--retro-sky) 75%, var(--retro-violet) 100%);
 }
 
 .cassette-window {
-  background: #1b1815;
+  background: var(--room-bg);
   border-radius: 4px;
   padding: 16px 18px;
   display: grid;
@@ -1304,7 +1291,7 @@ button {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 3px solid #d5cab8;
+  border: 3px solid var(--reel-ring);
   display: grid;
   place-items: center;
 }
@@ -1313,7 +1300,7 @@ button {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px dashed #d5cab8;
+  border: 2px dashed var(--reel-ring);
 }
 
 .cassette-tape-grid {
@@ -1337,7 +1324,7 @@ button {
 .tape-meter-track {
   width: 100%;
   height: 82px;
-  background: rgba(246, 241, 231, 0.08);
+  background: var(--tape-track-bg);
   display: flex;
   align-items: flex-end;
   border-radius: 1px;
@@ -1346,12 +1333,12 @@ button {
 
 .tape-meter-fill {
   width: 100%;
-  background: #c89d54;
+  background: var(--retro-sky);
   transition: background var(--dur-fast) var(--ease-collector);
 }
 
-.tape-day-today .tape-meter-fill { background: #7ecba1; }
-.tape-day-selected .tape-meter-fill { background: #f6f1e7; }
+.tape-day-today .tape-meter-fill { background: var(--retro-mint); }
+.tape-day-selected .tape-meter-fill { background: var(--ink-primary); }
 
 .tape-level-0 { height: 4%; }
 .tape-level-10 { height: 12%; }
@@ -1417,8 +1404,8 @@ button {
    ---------------------------------------------------------------------------- */
 .journal-page {
   min-height: 100vh;
-  background: var(--paper-blush);
-  color: var(--paper-ink);
+  background: var(--room-bg);
+  color: var(--ink-primary);
   padding: 96px clamp(24px, 5vw, 64px) 72px;
 }
 
@@ -1434,7 +1421,7 @@ button {
   gap: 24px;
   flex-wrap: wrap;
   padding-bottom: 24px;
-  border-bottom: 1px solid var(--paper-rule);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .journal-title {
@@ -1449,7 +1436,7 @@ button {
   margin: 0;
   max-width: 300px;
   font-size: 13px;
-  color: var(--paper-ink-soft);
+  color: var(--ink-secondary);
 }
 
 .journal-days {
@@ -1465,7 +1452,7 @@ button {
   justify-content: space-between;
   padding-bottom: 10px;
   margin-bottom: 14px;
-  border-bottom: 1px solid var(--paper-rule);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .journal-day-title {
@@ -1478,7 +1465,7 @@ button {
 
 .journal-day-total {
   font-size: 13px;
-  color: var(--paper-ink-soft);
+  color: var(--ink-secondary);
 }
 
 .ticket-stack {
@@ -1494,9 +1481,10 @@ button {
   justify-content: space-between;
   gap: 16px;
   padding: 14px 20px;
-  background: #fbf7ee;
-  color: var(--paper-ink);
-  border: 1px solid rgba(36, 31, 26, 0.16);
+  background: var(--ticket-ivory);
+  color: var(--ticket-ink);
+  border: 1px solid var(--ticket-rule);
+  border-left: 4px solid var(--retro-sky);
   border-radius: 2px;
 }
 
@@ -1513,8 +1501,8 @@ button {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--paper-blush);
-  border: 1px solid rgba(36, 31, 26, 0.16);
+  background: var(--room-bg);
+  border: 1px solid var(--ticket-rule);
 }
 .detail-page .ticket-notch {
   background: var(--room-bg);
@@ -1542,13 +1530,13 @@ button {
 .ticket-thumb-fallback {
   display: grid;
   place-items: center;
-  background: rgba(36, 31, 26, 0.08);
+  background: var(--ticket-thumb-bg);
   font-family: var(--font-display);
   font-size: 16px;
 }
 
 .detail-page .ticket-thumb-fallback {
-  background: rgba(246, 241, 231, 0.08);
+  background: var(--thumb-dark-bg);
 }
 
 .ticket-info {
@@ -1580,14 +1568,14 @@ button {
 
 .ticket-meta {
   font-size: 12px;
-  color: var(--paper-ink-soft);
+  color: var(--ticket-ink-soft);
 }
 .detail-page .ticket-meta { color: var(--ink-muted); }
 
 .ticket-tear-line {
   width: 1px;
   align-self: stretch;
-  border-left: 1px dashed rgba(36, 31, 26, 0.25);
+  border-left: 1px dashed var(--ticket-rule);
 }
 .detail-page .ticket-tear-line { border-left-color: var(--hairline-strong); }
 
@@ -1611,7 +1599,7 @@ button {
 .ticket-serial {
   display: block;
   font-size: 10px;
-  color: var(--paper-ink-soft);
+  color: var(--ticket-ink-soft);
 }
 .detail-page .ticket-serial { color: var(--ink-muted); }
 
@@ -1626,7 +1614,7 @@ button {
 
 .ticket-delete-btn:hover {
   opacity: 1;
-  color: #b84238;
+  color: var(--ticket-danger-ink);
 }
 
 .journal-empty {
@@ -1646,7 +1634,7 @@ button {
 
 .journal-empty-desc {
   margin: 0;
-  color: var(--paper-ink-soft);
+  color: var(--ink-secondary);
   max-width: 380px;
 }
 
@@ -1884,7 +1872,7 @@ button {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-label);
 }
 
 .settings-row {
@@ -1936,7 +1924,7 @@ button {
   position: fixed;
   inset: 0;
   z-index: 800;
-  background: rgba(11, 10, 8, 0.78);
+  background: var(--room-overlay);
   display: grid;
   place-items: center;
   padding: 24px;
@@ -1980,7 +1968,7 @@ button {
 .field-error {
   margin: 0;
   font-size: 12px;
-  color: #ee9082;
+  color: var(--retro-coral);
 }
 
 .modal-actions {
@@ -2007,7 +1995,7 @@ button {
 }
 .btn-danger {
   background: var(--accent-danger);
-  color: #14110e;
+  color: var(--ink-on-accent);
   border-color: transparent;
 }
 
@@ -2071,4 +2059,60 @@ button {
   .cassette-reel {
     display: none;
   }
+}
+
+/* Official covers are never dimmed, tinted, or recolored */
+.game-case-body:has(.game-case-img) .game-case-sheen {
+  opacity: 0;
+}
+
+/* Bright 5-accent retro edges on upright cases (Home shelf & Library wall) */
+.shelf-cases .game-case:nth-child(5n+1) .game-case-body,
+.cover-wall .game-case:nth-child(5n+1) .game-case-body { border-top: 2px solid var(--retro-coral); }
+.shelf-cases .game-case:nth-child(5n+2) .game-case-body,
+.cover-wall .game-case:nth-child(5n+2) .game-case-body { border-top: 2px solid var(--retro-marigold); }
+.shelf-cases .game-case:nth-child(5n+3) .game-case-body,
+.cover-wall .game-case:nth-child(5n+3) .game-case-body { border-top: 2px solid var(--retro-mint); }
+.shelf-cases .game-case:nth-child(5n+4) .game-case-body,
+.cover-wall .game-case:nth-child(5n+4) .game-case-body { border-top: 2px solid var(--retro-sky); }
+.shelf-cases .game-case:nth-child(5n+5) .game-case-body,
+.cover-wall .game-case:nth-child(5n+5) .game-case-body { border-top: 2px solid var(--retro-violet); }
+
+/* Bright 5-accent retro edges on Library spines */
+.spine-shelf .game-spine:nth-child(5n+1) { border-top: 3px solid var(--retro-coral); }
+.spine-shelf .game-spine:nth-child(5n+2) { border-top: 3px solid var(--retro-marigold); }
+.spine-shelf .game-spine:nth-child(5n+3) { border-top: 3px solid var(--retro-mint); }
+.spine-shelf .game-spine:nth-child(5n+4) { border-top: 3px solid var(--retro-sky); }
+.spine-shelf .game-spine:nth-child(5n+5) { border-top: 3px solid var(--retro-violet); }
+
+/* Bright 5-accent bars on CassetteTimeline */
+.cassette-tape-grid .tape-day-btn:nth-child(5n+1) .tape-meter-fill { background: var(--retro-coral); }
+.cassette-tape-grid .tape-day-btn:nth-child(5n+2) .tape-meter-fill { background: var(--retro-marigold); }
+.cassette-tape-grid .tape-day-btn:nth-child(5n+3) .tape-meter-fill { background: var(--retro-mint); }
+.cassette-tape-grid .tape-day-btn:nth-child(5n+4) .tape-meter-fill { background: var(--retro-sky); }
+.cassette-tape-grid .tape-day-btn:nth-child(5n+5) .tape-meter-fill { background: var(--retro-violet); }
+.cassette-tape-grid .tape-day-btn.tape-day-selected .tape-meter-fill { background: var(--ink-primary); }
+
+/* Bright 5-accent bars on 14-day Game Detail chart */
+.mini-14-chart .mini-14-col:nth-child(5n+1) .mini-14-bar { background: var(--retro-coral); }
+.mini-14-chart .mini-14-col:nth-child(5n+2) .mini-14-bar { background: var(--retro-marigold); }
+.mini-14-chart .mini-14-col:nth-child(5n+3) .mini-14-bar { background: var(--retro-mint); }
+.mini-14-chart .mini-14-col:nth-child(5n+4) .mini-14-bar { background: var(--retro-sky); }
+.mini-14-chart .mini-14-col:nth-child(5n+5) .mini-14-bar { background: var(--retro-violet); }
+
+/* Bright 5-accent edge on Sessions & Game Detail ticket stubs */
+.ticket-stack .ticket-stub:nth-child(5n+1) { border-left: 4px solid var(--retro-coral); }
+.ticket-stack .ticket-stub:nth-child(5n+2) { border-left: 4px solid var(--retro-marigold); }
+.ticket-stack .ticket-stub:nth-child(5n+3) { border-left: 4px solid var(--retro-mint); }
+.ticket-stack .ticket-stub:nth-child(5n+4) { border-left: 4px solid var(--retro-sky); }
+.ticket-stack .ticket-stub:nth-child(5n+5) { border-left: 4px solid var(--retro-violet); }
+
+/* Dark Game Detail ticket delete hover uses bright coral */
+.detail-page .ticket-delete-btn:hover { color: var(--retro-coral); }
+
+/* Keep interactive input/select hover & focus polished black */
+.quiet-select:hover,
+.collector-input:hover,
+.collector-textarea:hover {
+  background: var(--room-hover);
 }

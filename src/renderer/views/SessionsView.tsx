@@ -67,12 +67,12 @@ export function SessionsView({
             <svg width="72" height="44" viewBox="0 0 72 44" fill="none" aria-hidden="true">
               <path
                 d="M6 10H66V34H6V10Z"
-                stroke="#8b7d6b"
+                stroke="var(--hairline-strong)"
                 strokeWidth="1.6"
                 strokeDasharray="4 4"
               />
-              <circle cx="6" cy="22" r="4" fill="#f0e6de" stroke="#8b7d6b" strokeWidth="1.5" />
-              <circle cx="66" cy="22" r="4" fill="#f0e6de" stroke="#8b7d6b" strokeWidth="1.5" />
+              <circle cx="6" cy="22" r="4" fill="var(--room-bg)" stroke="var(--hairline-strong)" strokeWidth="1.5" />
+              <circle cx="66" cy="22" r="4" fill="var(--room-bg)" stroke="var(--hairline-strong)" strokeWidth="1.5" />
             </svg>
             <p className="journal-empty-title">No stubs collected yet.</p>
             <p className="journal-empty-desc">
