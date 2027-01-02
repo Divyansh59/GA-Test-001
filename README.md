@@ -1,3 +1,7 @@
+<p>
+  <img src="build/icon.svg" alt="PlayShelf logo" width="64" height="64" />
+</p>
+
 # PlayShelf
 
 Minimalistic, local-first, scalable **Windows active-playtime tracker** built with Electron, React 19, TypeScript, Vite, and Vanilla CSS.

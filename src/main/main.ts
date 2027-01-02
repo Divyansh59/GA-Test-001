@@ -108,7 +108,7 @@ function createMainWindow(): BrowserWindow {
     height: 760,
     minWidth: 900,
     minHeight: 600,
-    backgroundColor: '#0B0D12',
+    backgroundColor: '#050506',
     title: 'PlayShelf',
     frame: false,
     autoHideMenuBar: true,

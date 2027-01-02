@@ -1,8 +1,8 @@
 import { Minus, Square, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { TrackerState } from '../../shared/types';
-import playshelfIcon from '../assets/playshelf-icon.png';
 import type { NavModuleDescriptor, NavRouteId } from '../modules/types';
+import { PlayShelfMark } from './PlayShelfMark';
 
 interface TitleBarProps {
   trackerState: TrackerState;
@@ -60,7 +60,7 @@ export function TitleBar({
           }}
           aria-label="PlayShelf home"
         >
-          <img src={playshelfIcon} alt="" className="wordmark-icon" width="24" height="24" />
+          <PlayShelfMark size={24} badge className="wordmark-icon" />
           <span className="wordmark-text">PlayShelf</span>
         </button>
 

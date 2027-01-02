@@ -2,6 +2,7 @@ import { Download, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { PlayShelfClientSnapshot } from '../api/client';
 import { ConfirmDangerDialog } from '../components/ConfirmDangerDialog';
+import { PlayShelfMark } from '../components/PlayShelfMark';
 
 interface SettingsViewProps {
   snapshot: PlayShelfClientSnapshot;
@@ -278,6 +279,16 @@ export function SettingsView({
           </div>
         ) : null}
       </section>
+
+      <footer className="settings-about-footer">
+        <PlayShelfMark size={36} badge />
+        <div>
+          <span className="settings-about-title">PlayShelf</span>
+          <span className="settings-about-sub">
+            Local-first Windows active playtime tracker · Offline &amp; zero telemetry
+          </span>
+        </div>
+      </footer>
 
       <ConfirmDangerDialog
         open={confirmClear}
