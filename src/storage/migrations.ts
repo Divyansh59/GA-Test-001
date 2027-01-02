@@ -1,11 +1,11 @@
 import { DEFAULT_SETTINGS } from '../core';
 import { isPlainObject } from '../shared/ipc-contracts';
-import type { AppSettings, GameRecord, PlaylogDatabase, SessionRecord } from '../shared/types';
+import type { AppSettings, GameRecord, PlayShelfDatabase, SessionRecord } from '../shared/types';
 
 export const CURRENT_SCHEMA_VERSION = 1;
 
-/** Returns a fresh, empty schema-v1 Playlog database. */
-export function createEmptyDatabase(settings: AppSettings = DEFAULT_SETTINGS): PlaylogDatabase {
+/** Returns a fresh, empty schema-v1 PlayShelf database. */
+export function createEmptyDatabase(settings: AppSettings = DEFAULT_SETTINGS): PlayShelfDatabase {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     games: [],
@@ -47,14 +47,14 @@ function sanitizeSettings(raw: unknown): AppSettings {
  * Validates and migrates raw parsed JSON data up to CURRENT_SCHEMA_VERSION.
  * HUMAN-ONLY ZONE: Never silently discard data or downgrade newer schema versions.
  */
-export function migrateDatabase(raw: unknown): PlaylogDatabase {
+export function migrateDatabase(raw: unknown): PlayShelfDatabase {
   if (!isPlainObject(raw)) {
-    throw new Error('Invalid Playlog database format: expected a JSON object');
+    throw new Error('Invalid PlayShelf database format: expected a JSON object');
   }
 
   const rawVersion = raw['schemaVersion'];
   if (rawVersion !== undefined && (typeof rawVersion !== 'number' || !Number.isInteger(rawVersion) || rawVersion < 0)) {
-    throw new Error('Invalid Playlog schemaVersion: expected a non-negative integer');
+    throw new Error('Invalid PlayShelf schemaVersion: expected a non-negative integer');
   }
   const version = rawVersion ?? 0;
 

@@ -27,7 +27,7 @@ describe('IPC contracts and validators', () => {
     for (const channel of Object.values(IPC_CHANNELS)) {
       expect(isAllowedIpcChannel(channel)).toBe(true);
     }
-    expect(isAllowedIpcChannel('playlog:shell:exec')).toBe(false);
+    expect(isAllowedIpcChannel('playshelf:shell:exec')).toBe(false);
     expect(isAllowedIpcChannel('')).toBe(false);
   });
 
@@ -74,7 +74,7 @@ describe('IPC contracts and validators', () => {
 
     const snap = makeSnapshot();
     const deps: IpcHandlerDeps = {
-      getAppInfo: () => ({ name: 'Playlog', version: '0.1.0', platform: 'win32', adapterMode: 'demo' }),
+      getAppInfo: () => ({ name: 'PlayShelf', version: '0.1.0', platform: 'win32', adapterMode: 'demo' }),
       getState: vi.fn(() => Promise.resolve(snap)),
       togglePauseTracking: vi.fn(() => Promise.resolve(snap)),
       rescanLibrary: vi.fn(() => Promise.resolve({ scannedCount: 0, snapshot: snap })),

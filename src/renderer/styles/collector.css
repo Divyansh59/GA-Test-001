@@ -1,5 +1,5 @@
 /* ============================================================================
-   The Collector's Shelf — PlayLog Stage 2 Stylesheet
+   The Collector's Shelf — PlayShelf Stage 2 Stylesheet
    Polished black retro-modern collection shelf. Zero grain, zero brown, zero bento grids, zero rounded
    SaaS cards, zero glassmorphism, zero neo-brutalism, zero neon glows.
    ============================================================================ */
@@ -97,9 +97,20 @@ button {
 }
 
 .wordmark-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   background: none;
   border: none;
   padding: 4px 0;
+}
+
+.wordmark-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
 }
 
 .wordmark-text {
@@ -108,7 +119,7 @@ button {
   font-weight: 600;
   font-size: 20px;
   letter-spacing: -0.02em;
-  color: var(--ink-primary);
+  color: var(--retro-marigold);
 }
 
 .topbar-nav {

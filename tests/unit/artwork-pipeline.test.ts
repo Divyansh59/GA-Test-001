@@ -84,9 +84,9 @@ describe('Stage 1 Real Game Artwork Pipeline (AC-15..AC-18)', () => {
     const key = sanitizeCacheKey('steam:../../etc/passwd');
     expect(key).not.toContain('..');
     expect(key).not.toContain('/');
-    expect(buildArtworkUrl(`${key}/cover.jpg`)).toBe(`playlog-art://cache/${key}/cover.jpg`);
+    expect(buildArtworkUrl(`${key}/cover.jpg`)).toBe(`playshelf-art://cache/${key}/cover.jpg`);
 
-    const root = '/tmp/playlog-art-cache';
+    const root = '/tmp/playshelf-art-cache';
     expect(resolveSafeCachePath(root, `${key}/cover.jpg`)).toBe(path.resolve(root, key, 'cover.jpg'));
     expect(resolveSafeCachePath(root, '../secret.txt')).toBeNull();
     expect(resolveSafeCachePath(root, '/etc/passwd')).toBeNull();
@@ -94,7 +94,7 @@ describe('Stage 1 Real Game Artwork Pipeline (AC-15..AC-18)', () => {
   });
 
   it('UNIT-16: atomically caches artwork and clears stale extensions when replaced', async () => {
-    const root = await mkdtemp(path.join(tmpdir(), 'playlog-art-cache-'));
+    const root = await mkdtemp(path.join(tmpdir(), 'playshelf-art-cache-'));
     tempDirs.push(root);
     const cache = new ArtworkCache(root);
 
@@ -106,7 +106,7 @@ describe('Stage 1 Real Game Artwork Pipeline (AC-15..AC-18)', () => {
       originDetail: 'Steam CDN (1145350)',
       nowMs: 1_000,
     });
-    expect(first.url).toMatch(/^playlog-art:\/\/cache\/steam_1145350-[a-f0-9]+\/cover\.jpg$/);
+    expect(first.url).toMatch(/^playshelf-art:\/\/cache\/steam_1145350-[a-f0-9]+\/cover\.jpg$/);
 
     const second = await cache.writeAsset({
       gameId: 'steam:1145350',
@@ -148,7 +148,7 @@ describe('Stage 1 Real Game Artwork Pipeline (AC-15..AC-18)', () => {
   });
 
   it('UNIT-15: prefers local launcher files over official store CDN and IGDB', async () => {
-    const root = await mkdtemp(path.join(tmpdir(), 'playlog-art-svc-'));
+    const root = await mkdtemp(path.join(tmpdir(), 'playshelf-art-svc-'));
     tempDirs.push(root);
 
     const steamCacheDir = path.join(root, 'steam', 'appcache', 'librarycache');
@@ -194,7 +194,7 @@ describe('Stage 1 Real Game Artwork Pipeline (AC-15..AC-18)', () => {
   });
 
   it('UNIT-15/18: uses optional IGDB credentials only when provided and reports missing art honestly', async () => {
-    const root = await mkdtemp(path.join(tmpdir(), 'playlog-art-igdb-'));
+    const root = await mkdtemp(path.join(tmpdir(), 'playshelf-art-igdb-'));
     tempDirs.push(root);
 
     const game = makeGame({
@@ -247,7 +247,7 @@ describe('Stage 1 Real Game Artwork Pipeline (AC-15..AC-18)', () => {
   });
 
   it('UNIT-17: supports manual match override and preserves manual file overrides across rescans', async () => {
-    const root = await mkdtemp(path.join(tmpdir(), 'playlog-art-manual-'));
+    const root = await mkdtemp(path.join(tmpdir(), 'playshelf-art-manual-'));
     tempDirs.push(root);
     const localCover = path.join(root, 'custom-cover.png');
     await writeFile(localCover, PNG_BYTES);
@@ -326,7 +326,7 @@ describe('Stage 1 Real Game Artwork Pipeline (AC-15..AC-18)', () => {
     );
     expect(gogBad.error).toMatch(/Non-numeric/);
 
-    const root = await mkdtemp(path.join(tmpdir(), 'playlog-art-clear-'));
+    const root = await mkdtemp(path.join(tmpdir(), 'playshelf-art-clear-'));
     tempDirs.push(root);
     const cacheRoot = path.join(root, 'cache');
     const cache = new ArtworkCache(cacheRoot);

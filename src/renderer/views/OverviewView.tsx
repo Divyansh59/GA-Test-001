@@ -1,7 +1,7 @@
 import { ArrowRight, Pause, Play, Square } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { computePlaytimeSummary, getLocalUtcOffsetMinutes } from '../../core';
-import type { PlaylogClientSnapshot } from '../api/client';
+import type { PlayShelfClientSnapshot } from '../api/client';
 import { Duration } from '../components/Duration';
 import { FlipClock } from '../components/FlipClock';
 import { GameCase } from '../components/GameCase';
@@ -15,7 +15,7 @@ import { formatRelativeTime } from '../utils/format';
 import { aggregateByGame, mergeSessions } from '../utils/sessions';
 
 interface OverviewViewProps {
-  snapshot: PlaylogClientSnapshot;
+  snapshot: PlayShelfClientSnapshot;
   nowMs: number;
   motionPaused: boolean;
   showDevControls: boolean;

@@ -1,12 +1,12 @@
 import { addActiveTimeToBuckets, DEFAULT_SETTINGS, getLocalUtcOffsetMinutes } from '../../core';
 import { DEMO_DISCOVERED_GAMES } from '../../platform/demo/demo-games';
-import type { GameRecord, PlaylogDatabase, SessionRecord } from '../../shared/types';
+import type { GameRecord, PlayShelfDatabase, SessionRecord } from '../../shared/types';
 
 const MS_MIN = 60_000;
 const MS_DAY = 86_400_000;
 
 /** Builds a realistic, deterministic 14-day demo database for browser previews and E2E tests. */
-export function buildDemoSeedDatabase(nowMs: number): PlaylogDatabase {
+export function buildDemoSeedDatabase(nowMs: number): PlayShelfDatabase {
   const offset = getLocalUtcOffsetMinutes(nowMs);
   const games: GameRecord[] = DEMO_DISCOVERED_GAMES.map((discovered, idx) => ({
     id: `${discovered.source}:${discovered.externalId}`,

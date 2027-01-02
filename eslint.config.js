@@ -82,7 +82,7 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            { group: ['electron', 'node:*', 'fs', 'path', 'child_process', 'os'], message: 'src/renderer must not access Node or Electron APIs directly; use window.playlogApi.' },
+            { group: ['electron', 'node:*', 'fs', 'path', 'child_process', 'os'], message: 'src/renderer must not access Node or Electron APIs directly; use window.playshelfApi.' },
           ],
         },
       ],

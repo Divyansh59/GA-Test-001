@@ -1,28 +1,28 @@
 import { DEFAULT_SETTINGS, recoverUnclosedSessions, TrackerEngine, type TrackerStatus } from '../../core';
 import { DemoLibraryScanner, DemoTrackerAdapter } from '../../platform/demo/demo-adapter';
 import type { ArtworkScanReport, ArtworkSlot } from '../../shared/artwork-types';
-import type { IpcStateSnapshot, PlaylogApi } from '../../shared/ipc-contracts';
-import type { AppSettings, GameRecord, GameSource, PlaylogDatabase, SessionRecord } from '../../shared/types';
+import type { IpcStateSnapshot, PlayShelfApi } from '../../shared/ipc-contracts';
+import type { AppSettings, GameRecord, GameSource, PlayShelfDatabase, SessionRecord } from '../../shared/types';
 import { exportToCsv, exportToJson } from '../../storage/exporters';
 import { buildDemoSeedDatabase } from './demo-seed';
 
-const STORAGE_KEY = 'playlog:demo-db:v1';
+const STORAGE_KEY = 'playshelf:demo-db:v1';
 
-export interface PlaylogClientSnapshot {
-  database: PlaylogDatabase;
+export interface PlayShelfClientSnapshot {
+  database: PlayShelfDatabase;
   tracker: TrackerStatus;
   adapterMode: 'windows-live' | 'demo';
   isTrackingPaused: boolean;
   isSimulatingIdle: boolean;
 }
 
-function loadFromLocalStorage(nowMs: number): PlaylogDatabase {
+function loadFromLocalStorage(nowMs: number): PlayShelfDatabase {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       return buildDemoSeedDatabase(nowMs);
     }
-    const parsed = JSON.parse(raw) as Partial<PlaylogDatabase>;
+    const parsed = JSON.parse(raw) as Partial<PlayShelfDatabase>;
     if (
       parsed.schemaVersion !== 1 ||
       !Array.isArray(parsed.games) ||
@@ -42,7 +42,7 @@ function loadFromLocalStorage(nowMs: number): PlaylogDatabase {
   }
 }
 
-function saveToLocalStorage(database: PlaylogDatabase): void {
+function saveToLocalStorage(database: PlayShelfDatabase): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(database));
   } catch {
@@ -50,7 +50,7 @@ function saveToLocalStorage(database: PlaylogDatabase): void {
   }
 }
 
-function fromIpcSnapshot(ipc: IpcStateSnapshot): PlaylogClientSnapshot {
+function fromIpcSnapshot(ipc: IpcStateSnapshot): PlayShelfClientSnapshot {
   return {
     database: ipc.database,
     tracker: ipc.tracker,
@@ -61,14 +61,14 @@ function fromIpcSnapshot(ipc: IpcStateSnapshot): PlaylogClientSnapshot {
 }
 
 /**
- * Unified Playlog client:
- * - In Electron (when `window.playlogApi` exists), delegates all mutations & polling to main-process IPC.
+ * Unified PlayShelf client:
+ * - In Electron (when `window.playshelfApi` exists), delegates all mutations & polling to main-process IPC.
  * - In browser preview / Playwright web E2E, runs the real TrackerEngine + DemoAdapter with localStorage.
  */
-export class PlaylogClient {
-  private readonly ipc: PlaylogApi | null;
-  private database: PlaylogDatabase;
-  private ipcSnapshot: PlaylogClientSnapshot | null = null;
+export class PlayShelfClient {
+  private readonly ipc: PlayShelfApi | null;
+  private database: PlayShelfDatabase;
+  private ipcSnapshot: PlayShelfClientSnapshot | null = null;
   private readonly scanner = new DemoLibraryScanner();
   private readonly adapter = new DemoTrackerAdapter();
   private readonly engine: TrackerEngine;
@@ -80,7 +80,7 @@ export class PlaylogClient {
   private autoArtScanStarted = false;
 
   constructor(nowMs: number = Date.now()) {
-    this.ipc = window.playlogApi ?? null;
+    this.ipc = window.playshelfApi ?? null;
     this.database = loadFromLocalStorage(nowMs);
     this.engine = new TrackerEngine({
       games: this.database.games,
@@ -148,7 +148,7 @@ export class PlaylogClient {
     this.notify();
   }
 
-  getSnapshot(): PlaylogClientSnapshot {
+  getSnapshot(): PlayShelfClientSnapshot {
     if (this.ipc && this.ipcSnapshot) {
       return this.ipcSnapshot;
     }

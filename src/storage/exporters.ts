@@ -1,4 +1,4 @@
-import type { PlaylogDatabase } from '../shared/types';
+import type { PlayShelfDatabase } from '../shared/types';
 
 const CSV_HEADER = [
   'session_id',
@@ -21,13 +21,13 @@ function escapeCsvText(value: string): string {
   return safe;
 }
 
-/** Exports the entire Playlog database as formatted schema-versioned JSON (AC-14). */
-export function exportToJson(database: PlaylogDatabase): string {
+/** Exports the entire PlayShelf database as formatted schema-versioned JSON (AC-14). */
+export function exportToJson(database: PlayShelfDatabase): string {
   return JSON.stringify(database, null, 2);
 }
 
 /** Exports all sessions joined with game metadata as RFC-4180 CSV (AC-14). */
-export function exportToCsv(database: PlaylogDatabase): string {
+export function exportToCsv(database: PlayShelfDatabase): string {
   const gamesById = new Map(database.games.map((game) => [game.id, game]));
   const rows = [CSV_HEADER];
 

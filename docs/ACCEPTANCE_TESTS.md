@@ -1,4 +1,4 @@
-# Playlog — Acceptance Test Plan (Written Before Code)
+# PlayShelf — Acceptance Test Plan (Written Before Code)
 
 Every acceptance criterion in [SPEC.md](./SPEC.md) maps to automated tests created alongside (or before) its implementing PR.
 

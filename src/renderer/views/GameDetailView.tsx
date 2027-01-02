@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { formatDateKey, getLocalUtcOffsetMinutes } from '../../core';
 import type { ArtworkSlot } from '../../shared/artwork-types';
 import type { GameSource } from '../../shared/types';
-import type { PlaylogClientSnapshot } from '../api/client';
+import type { PlayShelfClientSnapshot } from '../api/client';
 import { ConfirmDangerDialog } from '../components/ConfirmDangerDialog';
 import { Duration } from '../components/Duration';
 import { TicketStub } from '../components/TicketStub';
@@ -19,7 +19,7 @@ import { mergeSessions } from '../utils/sessions';
 const MS_DAY = 86_400_000;
 
 interface GameDetailViewProps {
-  snapshot: PlaylogClientSnapshot;
+  snapshot: PlayShelfClientSnapshot;
   nowMs: number;
   selectedGameId: string | null;
   onBackToLibrary: () => void;

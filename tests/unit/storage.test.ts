@@ -15,7 +15,7 @@ import type { SessionRecord } from '../../src/shared/types';
 let tempDir = '';
 
 beforeEach(async () => {
-  tempDir = await mkdtemp(path.join(os.tmpdir(), 'playlog-storage-'));
+  tempDir = await mkdtemp(path.join(os.tmpdir(), 'playshelf-storage-'));
 });
 
 afterEach(async () => {
@@ -133,7 +133,7 @@ describe('migrations & exporters (AC-14)', () => {
 
 describe('JsonFileStore (AC-09, AC-13, AC-14)', () => {
   it('initializes fresh store, rejects pre-init calls, and preserves corrupt backups', async () => {
-    const dbPath = path.join(tempDir, 'playlog-data.json');
+    const dbPath = path.join(tempDir, 'playshelf-data.json');
     const store = new JsonFileStore(dbPath);
     await expect(store.getState()).rejects.toThrow(/must be initialized/);
 
@@ -144,7 +144,7 @@ describe('JsonFileStore (AC-09, AC-13, AC-14)', () => {
     const corruptPath = path.join(tempDir, 'corrupt.json');
     await writeFile(corruptPath, '{not valid json', 'utf8');
     const corruptStore = new JsonFileStore(corruptPath);
-    await expect(corruptStore.init()).rejects.toThrow(/Corrupt Playlog database JSON/);
+    await expect(corruptStore.init()).rejects.toThrow(/Corrupt PlayShelf database JSON/);
     const files = await readdir(tempDir);
     expect(files.some((f) => f.startsWith('corrupt.json.corrupt-'))).toBe(true);
   });

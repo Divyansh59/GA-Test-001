@@ -41,7 +41,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: playlog-windows-nsis
+          name: playshelf-windows-nsis
           path: |
             release/*.exe
             release/*.blockmap

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { PlaylogClient, type PlaylogClientSnapshot } from './api/client';
+import { PlayShelfClient, type PlayShelfClientSnapshot } from './api/client';
 import { TitleBar } from './components/TitleBar';
 import { useMotionBudget } from './hooks/useMotionBudget';
 import { RendererModuleRegistry } from './modules/registry';
@@ -14,7 +14,7 @@ import { StatsView } from './views/StatsView';
 
 type ActiveScreen = NavRouteId | 'detail';
 
-const DEV_MODE_STORAGE_KEY = 'playlog:developer-mode:v1';
+const DEV_MODE_STORAGE_KEY = 'playshelf:developer-mode:v1';
 
 function readInitialDevMode(): boolean {
   try {
@@ -35,14 +35,14 @@ function runViewTransition(update: () => void): void {
 
 export function App() {
   const registry = useMemo(() => new RendererModuleRegistry(), []);
-  const client = useMemo(() => new PlaylogClient(), []);
+  const client = useMemo(() => new PlayShelfClient(), []);
   const navItems = useMemo(() => registry.getNavItems(), [registry]);
 
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('overview');
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
   const [focusSearchTrigger, setFocusSearchTrigger] = useState(0);
   const [developerMode, setDeveloperMode] = useState<boolean>(readInitialDevMode);
-  const [snapshot, setSnapshot] = useState<PlaylogClientSnapshot>(() => client.getSnapshot());
+  const [snapshot, setSnapshot] = useState<PlayShelfClientSnapshot>(() => client.getSnapshot());
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const motionPaused = useMotionBudget(snapshot.tracker.state);

@@ -1,4 +1,4 @@
-# Playlog — Product & Technical Specification (v1.0)
+# PlayShelf — Product & Technical Specification (v1.0)
 
 > **Status**: Draft for Human Review (PR #1 — Spec First)  
 > **Target Platform**: Windows 10/11 (primary), with Linux/macOS Demo Adapter for development & CI  
@@ -8,7 +8,7 @@
 
 ## 1. Purpose & Product Vision
 
-**Playlog** is a minimalistic, local-first Windows desktop application that automatically discovers installed games and tracks **active playtime** — counting time only while the game window is in focus and the player is actively interacting (excluding AFK/idle periods and background launchers).
+**PlayShelf** is a minimalistic, local-first Windows desktop application that automatically discovers installed games and tracks **active playtime** — counting time only while the game window is in focus and the player is actively interacting (excluding AFK/idle periods and background launchers).
 
 It is intentionally architected with clean module, storage, and platform adapter boundaries so future interactive features (playtime goals, session notes, streaks, achievements, tags/collections, rich stats, optional cloud sync, or community cards) can be added as isolated plugins/PRs without refactoring the core.
 
@@ -22,7 +22,7 @@ It is intentionally architected with clean module, storage, and platform adapter
 
 ## 2. Core User Flows & UI/UX Architecture
 
-### Aesthetic & Design System (PlayLog v2 — Approved Redesign)
+### Aesthetic & Design System (PlayShelf v2 — Approved Redesign)
 - **Tone**: Premium, cinematic dark gaming dashboard with Windows 11 Fluent Design influences, bento grid layout, and an 8-point spacing system.
 - **Palette (WCAG AA verified)**:
   - Canvas: charcoal (`#0B0D12`), Surface: (`#151922`), Elevated: (`#1D2330`), hairline border (`rgba(255, 255, 255, 0.08)`).
@@ -32,7 +32,7 @@ It is intentionally architected with clean module, storage, and platform adapter
   - Headings: `Space Grotesk`.
   - Body / UI: `Inter`.
   - Timers / stats: `JetBrains Mono` with `font-variant-numeric: tabular-nums`.
-- **Imagery & Chrome**: Custom frameless PlayLog title bar (replaces default Electron menu bar), custom app icon (`build/icon.png` + `build/icon.ico`), `lucide-react` icons, platform badges (`Steam`, `Xbox`, `Epic`, `GOG`, `Custom`), game cover art with seeded fallbacks, blurred hero backdrop on Now Playing, skeleton loaders, unclipped 7-day chart labels with friendly empty state, visible `:focus-visible` states.
+- **Imagery & Chrome**: Custom frameless PlayShelf title bar (replaces default Electron menu bar), custom app icon (`build/icon.png` + `build/icon.ico`), `lucide-react` icons, platform badges (`Steam`, `Xbox`, `Epic`, `GOG`, `Custom`), game cover art with seeded fallbacks, blurred hero backdrop on Now Playing, skeleton loaders, unclipped 7-day chart labels with friendly empty state, visible `:focus-visible` states.
 - **Layout**: Frameless title bar + slim left navigation rail (`Overview`, `Library`, `Sessions`, `Settings`) + responsive bento grid canvas (`900×600` up to wide monitors).
 
 ### Views (v1)
@@ -193,7 +193,7 @@ export interface AppSettings {
   adapterMode: 'auto' | 'demo';  // Default: 'auto'
 }
 
-export interface PlaylogDatabase {
+export interface PlayShelfDatabase {
   schemaVersion: 1;
   games: GameRecord[];
   sessions: SessionRecord[];
@@ -202,9 +202,9 @@ export interface PlaylogDatabase {
 ```
 
 ### Repository Interface
-- `PlaylogStore` interface defines `getState()`, `upsertGames()`, `addCustomGame()`, `updateGame()`, `removeGame()`, `saveSession()`, `deleteSession()`, `updateSettings()`, `exportData()`, `clearAllData()`.
-- Initial implementation: `JsonFileStore` using atomic write (`write temp file -> fsync -> rename`) inside Electron `userData/playlog-data.json`.
-- Future swap: `SqliteStore` implements the same `PlaylogStore` interface without changing core or UI code.
+- `PlayShelfStore` interface defines `getState()`, `upsertGames()`, `addCustomGame()`, `updateGame()`, `removeGame()`, `saveSession()`, `deleteSession()`, `updateSettings()`, `exportData()`, `clearAllData()`.
+- Initial implementation: `JsonFileStore` using atomic write (`write temp file -> fsync -> rename`) inside Electron `userData/playshelf-data.json`.
+- Future swap: `SqliteStore` implements the same `PlayShelfStore` interface without changing core or UI code.
 
 ---
 
@@ -248,7 +248,7 @@ To support upcoming features cleanly:
 | **AC-13** | Destructive actions (delete session, remove game, clear all data) require explicit confirmation modal and persist cleanly (**Human-Only Zone**). | Unit + Playwright E2E |
 | **AC-14** | Export JSON/CSV produces valid, well-formed data reflecting current library and sessions; settings changes persist across reloads. | Unit + Playwright E2E |
 | **AC-15** | Stage 1 Real Game Art identifies each scanned game by launcher ID (`steam`, `gog`, `epic`, `xbox`, `custom`) and resolves `cover` (vertical), `hero` (wide key art), `logo`, and `icon` strictly in order: **local launcher files → official store sources → IGDB (optional user-supplied credentials)**. | Unit (`artwork-pipeline.test.ts`) |
-| **AC-16** | Fetched/copied artwork is validated by magic bytes and size cap (`<= 10 MiB`), cached atomically under `userData/art-cache/<safeKey>/`, served via strict read-only `playlog-art://` protocol (path traversal blocked), and works offline. | Unit + IPC contract test |
+| **AC-16** | Fetched/copied artwork is validated by magic bytes and size cap (`<= 10 MiB`), cached atomically under `userData/art-cache/<safeKey>/`, served via strict read-only `playshelf-art://` protocol (path traversal blocked), and works offline. | Unit + IPC contract test |
 | **AC-17** | Manual match correction lets the user override a game's matched launcher/store ID or supply a local image file, and subsequent automatic rescans preserve manual overrides. | Unit + IPC contract test |
 | **AC-18** | Zero AI-generated game art, zero embedded API secrets, and zero colored/drawn placeholder files written to the artwork cache; every missing or failed asset is explicitly reported per game and per asset slot. | Unit + Governance |
 
@@ -265,6 +265,6 @@ To support upcoming features cleanly:
 | **PR #5** | `feat/platform-adapters` | `src/platform/windows/` manifest parsers & Win32 tracker + `src/platform/demo/` simulator + parser unit tests | OS hooks & subprocess safety |
 | **PR #6** | `feat/minimal-ui` | `src/renderer/` Overview, Library, Game Detail & Sessions, Settings, module registry, responsive design system | ConfirmDangerDialog |
 | **PR #7** | `test/e2e-and-windows-build` | Playwright E2E suite covering `AC-01`–`AC-14`, Windows NSIS packaging job (`windows-latest`), final audit & Bug Ledger update | CI/packaging review |
-| **PR #12** | `feat/stage1-real-game-artwork` | **Stage 1 (The Collector's Shelf)**: real multi-source game artwork pipeline (local launcher files → official store sources → optional BYO IGDB), atomic cache, `playlog-art://` protocol, manual match fix IPC, CLI report script, zero AI art | `src/main/*`, IPC, storage schema |
+| **PR #12** | `feat/stage1-real-game-artwork` | **Stage 1 (The Collector's Shelf)**: real multi-source game artwork pipeline (local launcher files → official store sources → optional BYO IGDB), atomic cache, `playshelf-art://` protocol, manual match fix IPC, CLI report script, zero AI art | `src/main/*`, IPC, storage schema |
 | **PR #13+** | `feat/collectors-shelf-*` | Visual redesign (after Stage 1 real art report is reviewed & approved by the user): edge-to-edge hero + flip clock, tilting physical cases shelf, Library cover wall & spine view, Stats story + cassette tape timeline, Sessions memory journal + ticket stubs, quiet Settings | TBD per screen |
 

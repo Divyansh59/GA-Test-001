@@ -7,19 +7,19 @@ import type {
   AppSettings,
   DiscoveredGame,
   GameRecord,
-  PlaylogDatabase,
+  PlayShelfDatabase,
   SessionRecord,
 } from '../shared/types';
 import { exportToCsv, exportToJson } from './exporters';
 import { createEmptyDatabase, migrateDatabase } from './migrations';
-import type { AddCustomGameInput, GameUpdatePatch, PlaylogStore } from './store-interface';
+import type { AddCustomGameInput, GameUpdatePatch, PlayShelfStore } from './store-interface';
 
 const RENAME_MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 25;
 
 let tempSequence = 0;
 
-function cloneDatabase(db: PlaylogDatabase): PlaylogDatabase {
+function cloneDatabase(db: PlayShelfDatabase): PlayShelfDatabase {
   return {
     schemaVersion: db.schemaVersion,
     games: db.games.map((g) => ({
@@ -106,14 +106,14 @@ function deriveInstallDir(executablePath: string, explicitInstallDir?: string): 
  * HUMAN-ONLY ZONE: Contains destructive mutation methods (`removeGame`, `deleteSession`,
  * `clearAllData`) and preserves corrupt files as backups rather than overwriting them.
  */
-export class JsonFileStore implements PlaylogStore {
-  private database: PlaylogDatabase = createEmptyDatabase();
+export class JsonFileStore implements PlayShelfStore {
+  private database: PlayShelfDatabase = createEmptyDatabase();
   private initialized = false;
   private lockChain: Promise<void> = Promise.resolve();
 
   constructor(private readonly filePath: string) {}
 
-  async init(): Promise<{ database: PlaylogDatabase; recoveredSessions: number }> {
+  async init(): Promise<{ database: PlayShelfDatabase; recoveredSessions: number }> {
     return this.withLock(async () => {
       try {
         const rawText = await readFile(this.filePath, 'utf8');
@@ -124,7 +124,7 @@ export class JsonFileStore implements PlaylogStore {
           const backupPath = `${this.filePath}.corrupt-${Date.now()}`;
           await copyFile(this.filePath, backupPath).catch(() => undefined);
           throw new Error(
-            `Corrupt Playlog database JSON (backup preserved at ${backupPath}): ${parseError instanceof Error ? parseError.message : String(parseError)}`,
+            `Corrupt PlayShelf database JSON (backup preserved at ${backupPath}): ${parseError instanceof Error ? parseError.message : String(parseError)}`,
             { cause: parseError },
           );
         }
@@ -154,7 +154,7 @@ export class JsonFileStore implements PlaylogStore {
     });
   }
 
-  async getState(): Promise<PlaylogDatabase> {
+  async getState(): Promise<PlayShelfDatabase> {
     this.ensureInitialized();
     return this.withLock(() => Promise.resolve(cloneDatabase(this.database)));
   }
@@ -350,7 +350,7 @@ export class JsonFileStore implements PlaylogStore {
     });
   }
 
-  async clearAllData(): Promise<PlaylogDatabase> {
+  async clearAllData(): Promise<PlayShelfDatabase> {
     this.ensureInitialized();
     return this.withLock(async () => {
       this.database = createEmptyDatabase(this.database.settings);

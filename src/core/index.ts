@@ -1,8 +1,8 @@
 export { EventBus } from './events';
-export type { PlaylogEventHandler, PlaylogEventMap, PlaylogEventName } from './events';
+export type { PlayShelfEventHandler, PlayShelfEventMap, PlayShelfEventName } from './events';
 export { matchForegroundGame, normalizePath } from './matching';
 export { PluginRegistry } from './plugins/plugin-registry';
-export type { PlaylogPlugin, PluginContext } from './plugins/plugin-registry';
+export type { PlayShelfPlugin, PluginContext } from './plugins/plugin-registry';
 export {
   addActiveTimeToBuckets,
   computePlaytimeSummary,

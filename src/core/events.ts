@@ -1,7 +1,7 @@
 import type { GameRecord, SessionRecord, TrackerState } from '../shared/types';
 
-/** Typed domain events emitted by the Playlog core engine. */
-export interface PlaylogEventMap {
+/** Typed domain events emitted by the PlayShelf core engine. */
+export interface PlayShelfEventMap {
   'session:started': { session: SessionRecord; game: GameRecord };
   'session:tick': { session: SessionRecord; game: GameRecord; state: TrackerState; activeDeltaMs: number };
   'session:idle': { session: SessionRecord; game: GameRecord };
@@ -12,14 +12,14 @@ export interface PlaylogEventMap {
   'library:updated': { gameCount: number };
 }
 
-export type PlaylogEventName = keyof PlaylogEventMap;
-export type PlaylogEventHandler<K extends PlaylogEventName> = (payload: PlaylogEventMap[K]) => void;
+export type PlayShelfEventName = keyof PlayShelfEventMap;
+export type PlayShelfEventHandler<K extends PlayShelfEventName> = (payload: PlayShelfEventMap[K]) => void;
 
 /** Minimal typed EventBus allowing plugins and UI layers to subscribe without coupling. */
 export class EventBus {
-  private readonly listeners = new Map<PlaylogEventName, Set<(payload: never) => void>>();
+  private readonly listeners = new Map<PlayShelfEventName, Set<(payload: never) => void>>();
 
-  on<K extends PlaylogEventName>(event: K, handler: PlaylogEventHandler<K>): () => void {
+  on<K extends PlayShelfEventName>(event: K, handler: PlayShelfEventHandler<K>): () => void {
     let handlers = this.listeners.get(event);
     if (!handlers) {
       handlers = new Set();
@@ -32,7 +32,7 @@ export class EventBus {
     };
   }
 
-  emit<K extends PlaylogEventName>(event: K, payload: PlaylogEventMap[K]): void {
+  emit<K extends PlayShelfEventName>(event: K, payload: PlayShelfEventMap[K]): void {
     const handlers = this.listeners.get(event);
     if (!handlers || handlers.size === 0) {
       return;

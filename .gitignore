@@ -23,7 +23,7 @@ test-results/
 *.cert
 
 # Local user data & logs
-playlog-data*.json
+playshelf-data*.json
 *.db
 *.db-journal
 *.sqlite

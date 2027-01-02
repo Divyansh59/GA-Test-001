@@ -1,5 +1,5 @@
 {
-  "name": "playlog",
+  "name": "playshelf",
   "version": "0.1.0",
   "private": true,
   "description": "Minimalistic, local-first Windows active playtime tracker",

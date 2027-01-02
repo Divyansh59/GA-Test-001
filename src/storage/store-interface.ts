@@ -3,7 +3,7 @@ import type {
   AppSettings,
   DiscoveredGame,
   GameRecord,
-  PlaylogDatabase,
+  PlayShelfDatabase,
   SessionRecord,
 } from '../shared/types';
 
@@ -30,9 +30,9 @@ export interface GameUpdatePatch {
  * HUMAN-ONLY ZONE: Methods marked destructive (`removeGame`, `deleteSession`, `clearAllData`)
  * permanently mutate user history and require UI confirmation before invocation.
  */
-export interface PlaylogStore {
-  init(): Promise<{ database: PlaylogDatabase; recoveredSessions: number }>;
-  getState(): Promise<PlaylogDatabase>;
+export interface PlayShelfStore {
+  init(): Promise<{ database: PlayShelfDatabase; recoveredSessions: number }>;
+  getState(): Promise<PlayShelfDatabase>;
   upsertGames(games: readonly DiscoveredGame[], nowMs: number): Promise<GameRecord[]>;
   addCustomGame(input: AddCustomGameInput, nowMs: number): Promise<GameRecord>;
   updateGame(gameId: string, patch: GameUpdatePatch, nowMs: number): Promise<GameRecord>;
@@ -44,5 +44,5 @@ export interface PlaylogStore {
   updateSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
   exportData(format: 'json' | 'csv'): Promise<string>;
   /** Destructive: clears all games and sessions while preserving settings. */
-  clearAllData(): Promise<PlaylogDatabase>;
+  clearAllData(): Promise<PlayShelfDatabase>;
 }

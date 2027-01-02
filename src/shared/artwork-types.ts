@@ -10,9 +10,9 @@ export const ARTWORK_SLOTS: readonly ArtworkSlot[] = ['cover', 'hero', 'logo', '
 
 /** Cached official or user-supplied artwork file metadata. */
 export interface ArtworkAssetEntry {
-  /** Path relative to the PlayLog artwork cache root (`<safeKey>/<slot>.<ext>`). */
+  /** Path relative to the PlayShelf artwork cache root (`<safeKey>/<slot>.<ext>`). */
   relativePath: string;
-  /** Safe custom-protocol URL served by Electron (`playlog-art://cache/<safeKey>/<slot>.<ext>`). */
+  /** Safe custom-protocol URL served by Electron (`playshelf-art://cache/<safeKey>/<slot>.<ext>`). */
   url: string;
   origin: ArtworkOrigin;
   /** Human-readable provenance (e.g., "Steam librarycache", "Steam CDN 1145350", "IGDB #1942"). */

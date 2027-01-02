@@ -5,8 +5,8 @@ export interface PluginContext {
   events: EventBus;
 }
 
-/** Contract implemented by optional Playlog core feature plugins. */
-export interface PlaylogPlugin {
+/** Contract implemented by optional PlayShelf core feature plugins. */
+export interface PlayShelfPlugin {
   readonly id: string;
   readonly name: string;
   readonly version: string;
@@ -14,13 +14,13 @@ export interface PlaylogPlugin {
   teardown?(): void;
 }
 
-/** Registry managing lifecycle of core Playlog plugins without bloating the engine. */
+/** Registry managing lifecycle of core PlayShelf plugins without bloating the engine. */
 export class PluginRegistry {
-  private readonly plugins = new Map<string, PlaylogPlugin>();
+  private readonly plugins = new Map<string, PlayShelfPlugin>();
 
   constructor(private readonly context: PluginContext) {}
 
-  register(plugin: PlaylogPlugin): void {
+  register(plugin: PlayShelfPlugin): void {
     if (this.plugins.has(plugin.id)) {
       throw new Error(`Plugin with id "${plugin.id}" is already registered`);
     }
@@ -37,7 +37,7 @@ export class PluginRegistry {
     return this.plugins.delete(pluginId);
   }
 
-  list(): readonly PlaylogPlugin[] {
+  list(): readonly PlayShelfPlugin[] {
     return [...this.plugins.values()];
   }
 
