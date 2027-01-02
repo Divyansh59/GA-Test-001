@@ -24,11 +24,11 @@ import { registerIpcHandlers } from './ipc-handlers';
  * Forbidden: nodeIntegration: true, contextIsolation: false, sandbox: false, webSecurity: false.
  */
 const CONTENT_SECURITY_POLICY =
-  "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: playlog-art:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+  "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: playshelf-art:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 
 protocol.registerSchemesAsPrivileged([
   {
-    scheme: 'playlog-art',
+    scheme: 'playshelf-art',
     privileges: { standard: true, secure: true, supportFetchAPI: false, corsEnabled: false },
   },
 ]);
@@ -52,8 +52,8 @@ function applySecurityHeaders(): void {
 }
 
 function readOptionalEnvIgdbCredentials(): IgdbCredentials | null {
-  const clientId = process.env['PLAYLOG_IGDB_CLIENT_ID']?.trim();
-  const clientSecret = process.env['PLAYLOG_IGDB_CLIENT_SECRET']?.trim();
+  const clientId = process.env['PLAYSHELF_IGDB_CLIENT_ID']?.trim();
+  const clientSecret = process.env['PLAYSHELF_IGDB_CLIENT_SECRET']?.trim();
   if (!clientId || !clientSecret) {
     return null;
   }
@@ -61,7 +61,7 @@ function readOptionalEnvIgdbCredentials(): IgdbCredentials | null {
 }
 
 function registerArtworkProtocol(cacheRoot: string): void {
-  protocol.handle('playlog-art', async (request) => {
+  protocol.handle('playshelf-art', async (request) => {
     if (request.method !== 'GET') {
       return new Response('Method Not Allowed', { status: 405 });
     }
@@ -108,8 +108,8 @@ function createMainWindow(): BrowserWindow {
     height: 760,
     minWidth: 900,
     minHeight: 600,
-    backgroundColor: '#0B0D12',
-    title: 'PlayLog',
+    backgroundColor: '#050506',
+    title: 'PlayShelf',
     frame: false,
     autoHideMenuBar: true,
     icon: path.join(__dirname, '../../build/icon.png'),
@@ -163,7 +163,7 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  const dataPath = path.join(app.getPath('userData'), 'playlog-data.json');
+  const dataPath = path.join(app.getPath('userData'), 'playshelf-data.json');
   const store = new JsonFileStore(dataPath);
   const { database: initialDb } = await store.init();
 
@@ -228,7 +228,7 @@ async function bootstrap(): Promise<void> {
   };
 
   const buildAppInfo = (): AppInfo => ({
-    name: 'Playlog',
+    name: 'PlayShelf',
     version: app.getVersion(),
     platform: process.platform,
     adapterMode: adapter.mode,

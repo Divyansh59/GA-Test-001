@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { computePlaytimeSummary, formatDateKey, getLocalUtcOffsetMinutes } from '../../core';
-import type { PlaylogClientSnapshot } from '../api/client';
+import type { PlayShelfClientSnapshot } from '../api/client';
 import { CassetteTimeline, type TapeDayDatum } from '../components/CassetteTimeline';
 import { Duration } from '../components/Duration';
 import { GameCase } from '../components/GameCase';
@@ -10,7 +10,7 @@ import { aggregateByGame, mergeSessions } from '../utils/sessions';
 const MS_DAY = 86_400_000;
 
 interface StatsViewProps {
-  snapshot: PlaylogClientSnapshot;
+  snapshot: PlayShelfClientSnapshot;
   nowMs: number;
   onSelectGame: (gameId: string) => void;
 }

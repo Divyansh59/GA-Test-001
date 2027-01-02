@@ -32,7 +32,7 @@ export function BarChart({
   testId,
   ariaLabel,
   emptyTitle = 'No playtime recorded yet',
-  emptyDescription = 'Launch any installed game and PlayLog will chart your active daily sessions here.',
+  emptyDescription = 'Launch any installed game and PlayShelf will chart your active daily sessions here.',
   emptyActionLabel,
   onEmptyAction,
 }: BarChartProps) {

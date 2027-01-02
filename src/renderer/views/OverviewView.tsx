@@ -1,10 +1,11 @@
 import { ArrowRight, Pause, Play, Square } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { computePlaytimeSummary, getLocalUtcOffsetMinutes } from '../../core';
-import type { PlaylogClientSnapshot } from '../api/client';
+import type { PlayShelfClientSnapshot } from '../api/client';
 import { Duration } from '../components/Duration';
 import { FlipClock } from '../components/FlipClock';
 import { GameCase } from '../components/GameCase';
+import { PlayShelfMark } from '../components/PlayShelfMark';
 import {
   getGameSourceLabel,
   getGameToneIndex,
@@ -15,7 +16,7 @@ import { formatRelativeTime } from '../utils/format';
 import { aggregateByGame, mergeSessions } from '../utils/sessions';
 
 interface OverviewViewProps {
-  snapshot: PlaylogClientSnapshot;
+  snapshot: PlayShelfClientSnapshot;
   nowMs: number;
   motionPaused: boolean;
   showDevControls: boolean;
@@ -334,6 +335,7 @@ export function OverviewView({
 
         {shelfGames.length === 0 ? (
           <div className="shelf-empty">
+            <PlayShelfMark size={48} badge className="shelf-empty-mark" />
             <p className="shelf-empty-title">No cases on the shelf yet.</p>
             <p className="shelf-empty-desc">
               Head to Library to scan Steam, GOG, Epic, and Xbox or add a standalone executable.

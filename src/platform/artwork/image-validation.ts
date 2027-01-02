@@ -75,10 +75,10 @@ export function sanitizeCacheKey(gameId: string): string {
   return cleaned.length > 0 ? `${cleaned}-${hash}` : `game-${hash}`;
 }
 
-/** Builds a safe custom-protocol URL served by Electron main (`playlog-art://cache/...`). */
+/** Builds a safe custom-protocol URL served by Electron main (`playshelf-art://cache/...`). */
 export function buildArtworkUrl(relativePath: string): string {
   const posix = relativePath.replaceAll('\\', '/').replace(/^\/+/, '');
-  return `playlog-art://cache/${posix}`;
+  return `playshelf-art://cache/${posix}`;
 }
 
 /**

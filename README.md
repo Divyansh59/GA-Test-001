@@ -1,8 +1,12 @@
-# Playlog
+<p>
+  <img src="build/icon.svg" alt="PlayShelf logo" width="64" height="64" />
+</p>
+
+# PlayShelf
 
 Minimalistic, local-first, scalable **Windows active-playtime tracker** built with Electron, React 19, TypeScript, Vite, and Vanilla CSS.
 
-Playlog automatically discovers installed games across **Steam**, **Epic Games**, **GOG Galaxy**, **Xbox / Microsoft Store**, and custom executables, and counts playtime **only while a game is in focus and actively played** (excluding AFK/idle periods, brief alt-tabs, and system sleep).
+PlayShelf automatically discovers installed games across **Steam**, **Epic Games**, **GOG Galaxy**, **Xbox / Microsoft Store**, and custom executables, and counts playtime **only while a game is in focus and actively played** (excluding AFK/idle periods, brief alt-tabs, and system sleep).
 
 ---
 
@@ -13,7 +17,7 @@ Playlog automatically discovers installed games across **Steam**, **Epic Games**
 - **Automatic Library Discovery (`src/platform/windows/`)** — Pure manifest parsers and read-only scanners for Steam (`libraryfolders.vdf` / `appmanifest_*.acf`), Epic (`.item`), GOG (registry), Xbox (`Get-AppxPackage`), plus manual custom `.exe` entries.
 - **Persistent Low-Overhead Win32 Worker** — Single hidden PowerShell C# P/Invoke worker compiled once (static constant, zero string interpolation, no admin privileges required).
 - **Minimalistic Obsidian UI (`src/renderer/`)** — Four calm views (`Overview`, `Library`, `Game Detail & Sessions`, `Settings`) with tabular timers, CSP-safe pure SVG charts, `Ctrl+K` quick search, and `ConfirmDangerDialog` guarding every destructive action.
-- **Scalable Architecture** — Core `EventBus`, `PluginRegistry` (`src/core/plugins/`), `RendererModuleRegistry` (`src/renderer/modules/`), backend-agnostic `PlaylogStore` repository (`JsonFileStore` now, drop-in `SqliteStore` ready), and `DemoTrackerAdapter` for non-Windows dev & CI.
+- **Scalable Architecture** — Core `EventBus`, `PluginRegistry` (`src/core/plugins/`), `RendererModuleRegistry` (`src/renderer/modules/`), backend-agnostic `PlayShelfStore` repository (`JsonFileStore` now, drop-in `SqliteStore` ready), and `DemoTrackerAdapter` for non-Windows dev & CI.
 
 ---
 
@@ -23,7 +27,7 @@ Playlog automatically discovers installed games across **Steam**, **Epic Games**
 src/
 ├── shared/       # Domain types & allow-listed IPC contracts
 ├── core/         # Pure TS tracking engine, matcher, buckets, EventBus, PluginRegistry
-├── storage/      # PlaylogStore interface, atomic JSON store, migrations, JSON/CSV exporters
+├── storage/      # PlayShelfStore interface, atomic JSON store, migrations, JSON/CSV exporters
 ├── platform/     # Windows scanners & Win32 worker + deterministic Demo adapter
 ├── main/         # Hardened Electron main process, sandboxed preload, validated IPC
 └── renderer/     # React 19 UI, CSS design tokens, ModuleRegistry, views, components
@@ -55,11 +59,11 @@ Open `http://127.0.0.1:5173`. Demo Mode includes a seeded 14-day library and det
 npm run build
 npx electron .
 ```
-- On **Windows**, Playlog automatically scans installed games and tracks foreground active playtime live via Win32.
-- On **Linux / macOS**, Playlog runs in Demo Mode using the exact same Electron IPC boundary and local `JsonFileStore`.
+- On **Windows**, PlayShelf automatically scans installed games and tracks foreground active playtime live via Win32.
+- On **Linux / macOS**, PlayShelf runs in Demo Mode using the exact same Electron IPC boundary and local `JsonFileStore`.
 
 ### 3. Build Windows Installer (`.exe` / NSIS)
-Run **Actions → Build Windows Installer → Run workflow** on GitHub (or push a `v*` tag). It builds and uploads the `playlog-windows-nsis` artifact (`release/*.exe`) from a `windows-latest` runner.
+Run **Actions → Build Windows Installer → Run workflow** on GitHub (or push a `v*` tag). It builds and uploads the `playshelf-windows-nsis` artifact (`release/*.exe`) from a `windows-latest` runner.
 
 ---
 

@@ -73,7 +73,7 @@ export interface AppSettings {
 }
 
 /** Root persisted schema (version 1). */
-export interface PlaylogDatabase {
+export interface PlayShelfDatabase {
   schemaVersion: 1;
   games: GameRecord[];
   sessions: SessionRecord[];

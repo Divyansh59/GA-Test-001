@@ -1,14 +1,14 @@
 import { BookOpen, LayoutGrid, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import type { GameSource } from '../../shared/types';
-import type { PlaylogClientSnapshot } from '../api/client';
+import type { PlayShelfClientSnapshot } from '../api/client';
 import { Duration } from '../components/Duration';
 import { GameCase } from '../components/GameCase';
 import { getGameSourceLabel, getGameToneIndex, getOfficialCoverUrl } from '../utils/artwork-display';
 import { aggregateByGame, mergeSessions } from '../utils/sessions';
 
 interface LibraryViewProps {
-  snapshot: PlaylogClientSnapshot;
+  snapshot: PlayShelfClientSnapshot;
   nowMs: number;
   focusSearchTrigger: number;
   onSelectGame: (gameId: string) => void;

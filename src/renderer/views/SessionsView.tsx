@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { PlaylogClientSnapshot } from '../api/client';
+import type { PlayShelfClientSnapshot } from '../api/client';
 import { ConfirmDangerDialog } from '../components/ConfirmDangerDialog';
 import { Duration } from '../components/Duration';
 import { TicketStub } from '../components/TicketStub';
@@ -7,7 +7,7 @@ import { formatDayHeading } from '../utils/format';
 import { mergeSessions } from '../utils/sessions';
 
 interface SessionsViewProps {
-  snapshot: PlaylogClientSnapshot;
+  snapshot: PlayShelfClientSnapshot;
   nowMs: number;
   onSelectGame: (gameId: string) => void;
   onDeleteSession: (sessionId: string) => void;

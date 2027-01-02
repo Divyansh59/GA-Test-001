@@ -2,6 +2,7 @@ import { Minus, Square, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { TrackerState } from '../../shared/types';
 import type { NavModuleDescriptor, NavRouteId } from '../modules/types';
+import { PlayShelfMark } from './PlayShelfMark';
 
 interface TitleBarProps {
   trackerState: TrackerState;
@@ -22,7 +23,7 @@ export function TitleBar({
   onNavigate,
   hasActiveGame,
 }: TitleBarProps) {
-  const bridge = window.playlogApi;
+  const bridge = window.playshelfApi;
   const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
@@ -57,9 +58,10 @@ export function TitleBar({
           onClick={() => {
             onNavigate('overview');
           }}
-          aria-label="PlayLog home"
+          aria-label="PlayShelf home"
         >
-          <span className="wordmark-text">PlayLog</span>
+          <PlayShelfMark size={24} badge className="wordmark-icon" />
+          <span className="wordmark-text">PlayShelf</span>
         </button>
 
         <nav className="topbar-nav" aria-label="Primary navigation">

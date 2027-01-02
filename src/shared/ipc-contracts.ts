@@ -4,7 +4,7 @@ import type {
   AppSettings,
   GameRecord,
   GameSource,
-  PlaylogDatabase,
+  PlayShelfDatabase,
   SessionRecord,
   TrackerState,
 } from './types';
@@ -14,33 +14,33 @@ import type {
  * HUMAN-ONLY ZONE: Any new channel must be declared here and validated in src/main/ipc-handlers.ts.
  */
 export const IPC_CHANNELS = {
-  APP_GET_INFO: 'playlog:app:get-info',
-  APP_PING: 'playlog:app:ping',
-  STATE_GET: 'playlog:state:get',
-  TRACKING_TOGGLE_PAUSE: 'playlog:tracking:toggle-pause',
-  LIBRARY_RESCAN: 'playlog:library:rescan',
-  LIBRARY_ADD_CUSTOM: 'playlog:library:add-custom',
-  GAME_UPDATE: 'playlog:game:update',
-  GAME_REMOVE: 'playlog:game:remove',
-  SESSION_DELETE: 'playlog:session:delete',
-  SETTINGS_UPDATE: 'playlog:settings:update',
-  DATA_EXPORT: 'playlog:data:export',
-  DATA_CLEAR_ALL: 'playlog:data:clear-all',
-  WINDOW_MINIMIZE: 'playlog:window:minimize',
-  WINDOW_TOGGLE_MAXIMIZE: 'playlog:window:toggle-maximize',
-  WINDOW_CLOSE: 'playlog:window:close',
-  WINDOW_IS_MAXIMIZED: 'playlog:window:is-maximized',
-  ARTWORK_SCAN_ALL: 'playlog:artwork:scan-all',
-  ARTWORK_GET_REPORT: 'playlog:artwork:get-report',
-  ARTWORK_SET_MANUAL_MATCH: 'playlog:artwork:set-manual-match',
-  ARTWORK_OVERRIDE_LOCAL_FILE: 'playlog:artwork:override-local-file',
+  APP_GET_INFO: 'playshelf:app:get-info',
+  APP_PING: 'playshelf:app:ping',
+  STATE_GET: 'playshelf:state:get',
+  TRACKING_TOGGLE_PAUSE: 'playshelf:tracking:toggle-pause',
+  LIBRARY_RESCAN: 'playshelf:library:rescan',
+  LIBRARY_ADD_CUSTOM: 'playshelf:library:add-custom',
+  GAME_UPDATE: 'playshelf:game:update',
+  GAME_REMOVE: 'playshelf:game:remove',
+  SESSION_DELETE: 'playshelf:session:delete',
+  SETTINGS_UPDATE: 'playshelf:settings:update',
+  DATA_EXPORT: 'playshelf:data:export',
+  DATA_CLEAR_ALL: 'playshelf:data:clear-all',
+  WINDOW_MINIMIZE: 'playshelf:window:minimize',
+  WINDOW_TOGGLE_MAXIMIZE: 'playshelf:window:toggle-maximize',
+  WINDOW_CLOSE: 'playshelf:window:close',
+  WINDOW_IS_MAXIMIZED: 'playshelf:window:is-maximized',
+  ARTWORK_SCAN_ALL: 'playshelf:artwork:scan-all',
+  ARTWORK_GET_REPORT: 'playshelf:artwork:get-report',
+  ARTWORK_SET_MANUAL_MATCH: 'playshelf:artwork:set-manual-match',
+  ARTWORK_OVERRIDE_LOCAL_FILE: 'playshelf:artwork:override-local-file',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
 
 /** Snapshot payload returned from Electron main process to the renderer. */
 export interface IpcStateSnapshot {
-  database: PlaylogDatabase;
+  database: PlayShelfDatabase;
   tracker: {
     state: TrackerState;
     activeGame: GameRecord | null;
@@ -58,8 +58,8 @@ export interface GameUpdateIpcPatch {
   tags?: string[];
 }
 
-/** Minimal typed bridge exposed to the sandboxed renderer as window.playlogApi. */
-export interface PlaylogApi {
+/** Minimal typed bridge exposed to the sandboxed renderer as window.playshelfApi. */
+export interface PlayShelfApi {
   getAppInfo: () => Promise<AppInfo>;
   ping: () => Promise<'pong'>;
   getState: () => Promise<IpcStateSnapshot>;

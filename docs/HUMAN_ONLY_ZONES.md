@@ -45,5 +45,5 @@ When a PR touches any zone above, the human reviewer verifies:
 - [ ] Destructive data operations require explicit user confirmation and support backup/export first where practical.
 - [ ] `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` remain intact.
 - [ ] No secrets, tokens, or telemetry endpoints were added.
-- [ ] Least-privilege principle is upheld (no admin/elevated privileges required to run Playlog).
+- [ ] Least-privilege principle is upheld (no admin/elevated privileges required to run PlayShelf).
 - [ ] Tests cover both allowed and rejected/error paths.

@@ -1,13 +1,14 @@
 import { Download, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import type { PlaylogClientSnapshot } from '../api/client';
+import type { PlayShelfClientSnapshot } from '../api/client';
 import { ConfirmDangerDialog } from '../components/ConfirmDangerDialog';
+import { PlayShelfMark } from '../components/PlayShelfMark';
 
 interface SettingsViewProps {
-  snapshot: PlaylogClientSnapshot;
+  snapshot: PlayShelfClientSnapshot;
   developerMode: boolean;
   onToggleDeveloperMode: (enabled: boolean) => void;
-  onUpdateSettings: (patch: Partial<PlaylogClientSnapshot['database']['settings']>) => void;
+  onUpdateSettings: (patch: Partial<PlayShelfClientSnapshot['database']['settings']>) => void;
   onExportData: (format: 'json' | 'csv') => string;
   onScanArtwork: () => Promise<void>;
   onClearAllData: () => void;
@@ -53,7 +54,7 @@ export function SettingsView({
   const handleExport = (format: 'json' | 'csv') => {
     const content = onExportData(format);
     const mime = format === 'json' ? 'application/json' : 'text/csv;charset=utf-8';
-    triggerDownload(`playlog-export.${format}`, content, mime);
+    triggerDownload(`playshelf-export.${format}`, content, mime);
     setExportStatus(`Exported ${format.toUpperCase()} (${database.sessions.length} sessions)`);
   };
 
@@ -279,9 +280,19 @@ export function SettingsView({
         ) : null}
       </section>
 
+      <footer className="settings-about-footer">
+        <PlayShelfMark size={36} badge />
+        <div>
+          <span className="settings-about-title">PlayShelf</span>
+          <span className="settings-about-sub">
+            Local-first Windows active playtime tracker · Offline &amp; zero telemetry
+          </span>
+        </div>
+      </footer>
+
       <ConfirmDangerDialog
         open={confirmClear}
-        title="Clear all PlayLog data?"
+        title="Clear all PlayShelf data?"
         description="This permanently deletes every tracked game and session history while keeping your preferences."
         confirmLabel="Clear all data"
         onCancel={() => {

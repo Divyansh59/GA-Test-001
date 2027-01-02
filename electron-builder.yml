@@ -1,6 +1,6 @@
-appId: com.playlog.desktop
-productName: Playlog
-copyright: Copyright (c) 2027 Playlog Contributors
+appId: com.playshelf.desktop
+productName: PlayShelf
+copyright: Copyright (c) 2027 PlayShelf Contributors
 
 directories:
   output: release
@@ -27,4 +27,4 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Playlog
+  shortcutName: PlayShelf

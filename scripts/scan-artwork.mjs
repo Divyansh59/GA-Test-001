@@ -12,14 +12,14 @@ import {
  * On Windows, scans your real installed Steam, GOG, Epic, and Xbox games and resolves:
  *   1) Local launcher files
  *   2) Official store sources (by launcher ID)
- *   3) Optional IGDB fallback (only if PLAYLOG_IGDB_CLIENT_ID & PLAYLOG_IGDB_CLIENT_SECRET are set)
+ *   3) Optional IGDB fallback (only if PLAYSHELF_IGDB_CLIENT_ID & PLAYSHELF_IGDB_CLIENT_SECRET are set)
  *
  * Usage:
  *   npm run build:main && node scripts/scan-artwork.mjs
  */
 async function main() {
   const isDemo = process.platform !== 'win32' || process.argv.includes('--demo');
-  const cacheRoot = path.join(os.tmpdir(), 'playlog-stage1-art-cache');
+  const cacheRoot = path.join(os.tmpdir(), 'playshelf-stage1-art-cache');
   await mkdir(cacheRoot, { recursive: true });
 
   const discovered = isDemo
@@ -40,8 +40,8 @@ async function main() {
     updatedAtMs: Date.now(),
   }));
 
-  const clientId = process.env['PLAYLOG_IGDB_CLIENT_ID']?.trim();
-  const clientSecret = process.env['PLAYLOG_IGDB_CLIENT_SECRET']?.trim();
+  const clientId = process.env['PLAYSHELF_IGDB_CLIENT_ID']?.trim();
+  const clientSecret = process.env['PLAYSHELF_IGDB_CLIENT_SECRET']?.trim();
   const service = new ArtworkService({
     cacheRoot,
     getIgdbCredentials: () => (clientId && clientSecret ? { clientId, clientSecret } : null),

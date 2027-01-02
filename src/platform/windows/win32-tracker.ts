@@ -19,7 +19,7 @@ Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
-public static class PlaylogWin32 {
+public static class PlayShelfWin32 {
   [StructLayout(LayoutKind.Sequential)]
   struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -71,7 +71,7 @@ public static class PlaylogWin32 {
 }
 "@
 while ($null -ne [Console]::In.ReadLine()) {
-  [Console]::Out.WriteLine([PlaylogWin32]::Poll())
+  [Console]::Out.WriteLine([PlayShelfWin32]::Poll())
   [Console]::Out.Flush()
 }
 `;
